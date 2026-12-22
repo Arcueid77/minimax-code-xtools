@@ -33,7 +33,10 @@ test("ZIP expands exactly to verified runtime files with no dev tools", (t) => {
   assert.equal(verify(join(dest, id)), "0.1.0");
   assert.equal(digests(join(dest, id)), digests(src));
   const manifest = JSON.parse(readFileSync(join(src, "miniapp/miniapp.json")));
-  assert.deepEqual(manifest.permissions, { session: ["read"] });
+  assert.deepEqual(manifest.agentAccess, ["session.read"]);
+  assert.equal(manifest.permissions, undefined);
+  assert.equal(manifest.toolAccess, undefined);
+  assert.equal(manifest.hostConnectorAccess, undefined);
 });
 test("install, collision refusal, upgrade, drift refusal, backup uninstall preserve neighbors", (t) => {
   const dir = temp(t),

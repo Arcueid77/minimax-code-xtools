@@ -1,17 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, copyFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
-const sdk =
-  process.env.XTOOLS_SDK ||
-  join(
-    homedir(),
-    ".minimax/.builtin-skills/extension-creator/references/api/mcode-plugin-extension.ts",
-  );
-if (!existsSync(sdk))
-  throw Error("Set XTOOLS_SDK to the host extension declaration file.");
+import { mkdirSync, writeFileSync } from "node:fs";
+import { hostTypes } from "./host-types.mjs";
 mkdirSync(".local", { recursive: true });
-copyFileSync(sdk, ".local/host.d.ts");
+writeFileSync(".local/host.d.ts", hostTypes());
 writeFileSync(
   ".local/tsconfig.json",
   JSON.stringify({
