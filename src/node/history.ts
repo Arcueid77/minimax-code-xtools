@@ -114,6 +114,7 @@ export async function history(
         r.rate != null &&
         prev.rate - r.rate >= 30 &&
         r.at - prev.at <= 300000 &&
+        (usageMetrics(prev.usage).totalInput ?? 0) >= 1000 &&
         (usageMetrics(r.usage).totalInput ?? 0) >= 1000
       )
         r.alerts.push("cache ↓");
@@ -172,7 +173,10 @@ export async function messages(
         u = record(row.usage);
       const timing = requestMetrics(u),
         ctx = record(row.context_usage);
+      const compressionKind = String(row.kind ?? row.msg_type);
       const compressed = [
+        "compaction_failed",
+        "compaction_start",
         "compaction",
         "compact_history",
         "context_compaction",
@@ -187,6 +191,7 @@ export async function messages(
         usage: usage(u),
         timing,
         compressed,
+        compressionKind: compressed ? compressionKind : undefined,
         context: count(ctx.used_tokens ?? ctx.usedTokens),
         limit: count(ctx.context_window_tokens ?? ctx.contextWindowTokens),
       };

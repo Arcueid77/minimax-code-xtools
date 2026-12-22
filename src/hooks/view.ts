@@ -5,6 +5,9 @@ import { settings } from "../core/features";
 export type View = {
   page?: string;
   q?: string;
+  archive?: boolean;
+  model?: string;
+  days?: string;
   offset?: number;
   done?: boolean;
   only?: boolean;

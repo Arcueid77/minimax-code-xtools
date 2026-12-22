@@ -3,6 +3,7 @@ import { Box, Button, Text } from "@minimax/mcode-plugin-extension/ui";
 import { track, compact, ignore, clearAlerts, initial } from "../core/monitor";
 import { enabled, language, settings, type Settings } from "../core/features";
 import { addition, parseLibrary, type Snippet } from "../core/snippets";
+import { archive, type Archived } from "../core/archive";
 import { board } from "./board";
 import {
   live,
@@ -70,6 +71,11 @@ export const register: Register = (on) => {
     } catch {}
     try {
       ctx.store.onDidChange(async (change) => {
+        if (
+          change.key === "history" &&
+          !read<View>(ctx.state.get("view"), {}).archive
+        )
+          return;
         if (change.key === "config") {
           const raw = typeof change.value === "string" ? change.value : "";
           await ctx.state.set("prefs", raw);
@@ -121,6 +127,28 @@ export const register: Register = (on) => {
       await ctx.state.update("live", (raw) =>
         event(raw, config, now, { type: "end", ...e }),
       );
+    if (enabled(prefs(config), "diagnostics")) {
+      const current = live(ctx.state.get("live")).turns.find(
+        (t) => t.id === e.turnId && t.agent === e.agentId,
+      );
+      if (current)
+        try {
+          const rows = read<Archived[]>(await ctx.store.get("history"), []);
+          await ctx.store.set(
+            "history",
+            JSON.stringify(
+              archive(
+                rows,
+                current,
+                ctx.session.root ?? ctx.session.cwd,
+                ctx.session.id,
+              ),
+            ),
+          );
+        } catch {
+          /* a store failure must not interrupt event observation */
+        }
+    }
   });
   on("tool.call", async (ctx, e) => {
     const config = ctx.state.get("prefs"),
@@ -154,7 +182,9 @@ export const register: Register = (on) => {
       m = live(ctx.state.get("live")),
       t = translate(s);
     const x = enabled(s, "alerts")
-      ? m.alerts.find((x) => s.rules[x.rule].enabled)
+      ? m.alerts.find(
+          (x) => s.rules[x.rule].enabled && ctx.clock.now() - x.time < 600000,
+        )
       : undefined;
     const count = enabled(s, "agents")
       ? m.turns.filter((t) => !t.end && t.agent).length
@@ -209,6 +239,7 @@ export const register: Register = (on) => {
         t = translate(s),
         v = read<View>(ctx.state.get("view"), {});
       const now = ctx.clock.now();
+      let archived: Archived[] = [];
       let items: Snippet[] = [],
         agents: readonly AgentInfo[] = [],
         unavailable = false;
@@ -217,6 +248,12 @@ export const register: Register = (on) => {
           items = parseLibrary(
             String((await ctx.store.get("library")) ?? "[]"),
           );
+        } catch {
+          unavailable = true;
+        }
+      if (v.page === "diagnostics" && v.archive && enabled(s, "diagnostics"))
+        try {
+          archived = read<Archived[]>(await ctx.store.get("history"), []);
         } catch {
           unavailable = true;
         }
@@ -289,7 +326,13 @@ export const register: Register = (on) => {
           {unavailable && (
             <Text tone="warning">{t("存储不可用", "Storage unavailable")}</Text>
           )}
-          {board({ s, m, v, t, now, a }, items, agents)}
+          {board(
+            { s, m, v, t, now, a },
+            items,
+            agents,
+            archived,
+            ctx.session.model,
+          )}
           {await next()}
         </Box>
       );

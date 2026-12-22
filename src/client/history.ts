@@ -247,7 +247,15 @@ export function diagnostics(memory: boolean) {
         );
         if (m.compressed)
           row.append(
-            el("strong", t("已记录压缩", "Compression recorded"), "accent"),
+            el(
+              "strong",
+              m.compressionKind === "compaction_failed"
+                ? t("压缩失败", "Compression failed")
+                : m.compressionKind === "compaction_start"
+                  ? t("开始压缩", "Compression started")
+                  : t("已记录压缩", "Compression recorded"),
+              "accent",
+            ),
           );
         if (m.role === "assistant")
           row.append(

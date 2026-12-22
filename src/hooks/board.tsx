@@ -14,7 +14,13 @@ import {
   type Feature,
   type Rule,
 } from "../core/features";
-import { agentTotals, usageMetrics, type Turn } from "../core/metrics";
+import { locate, type Archived } from "../core/archive";
+import {
+  agentTotals,
+  selectTurns,
+  usageMetrics,
+  type Turn,
+} from "../core/metrics";
 import { short, redact } from "../core/privacy";
 import { names, num, ruleName, time, type Props, type View } from "./view";
 import { library } from "./library";
@@ -26,7 +32,13 @@ type Info = {
   parentId?: string;
   status: string;
 };
-export function board(p: Props, items: Snippet[], agents: readonly Info[]) {
+export function board(
+  p: Props,
+  items: Snippet[],
+  agents: readonly Info[],
+  archived: Archived[],
+  selectedModel: string,
+) {
   const { t, s, m, v, a, now } = p;
   const features: Feature[] = ["alerts", "diagnostics", "agents", "snippets"];
   const pages = [
@@ -54,7 +66,13 @@ export function board(p: Props, items: Snippet[], agents: readonly Info[]) {
         paddingY="2"
       >
         <Text weight="medium">
-          {new Date(turn.start).toLocaleTimeString() +
+          {("project" in turn
+            ? (turn as Archived).project +
+              " · " +
+              (turn as Archived).session +
+              " · "
+            : "") +
+            new Date(turn.start).toLocaleString() +
             " · " +
             (turn.agent ? short(turn.agent, 22) : (turn.model ?? "—")) +
             " · " +
@@ -121,10 +139,23 @@ export function board(p: Props, items: Snippet[], agents: readonly Info[]) {
     );
   }
   const offset = v.offset ?? 0;
-  const history = m.turns.filter((r) => !v.only || r.issues.length).reverse();
+  const history = v.archive
+    ? selectTurns(
+        archived,
+        v.q,
+        v.model,
+        Number(v.days) ? now - Number(v.days) * 86400000 : 0,
+        v.only,
+      )
+    : m.turns.filter((r) => !v.only || r.issues.length).reverse();
   const ranked = agentTotals(m.turns);
   const roster = ranked.filter(
     (r) => v.done || r.latest.status !== "completed" || !r.latest.agent,
+  );
+  const extra = agents.filter(
+    (a) =>
+      !ranked.some((r) => r.latest.agent === a.id) &&
+      (v.done || a.status !== "completed"),
   );
   const max = Math.max(1, ...ranked.map((r) => r.total ?? 0));
   const paging = (n: number) => (
@@ -161,26 +192,36 @@ export function board(p: Props, items: Snippet[], agents: readonly Info[]) {
         <Box direction="column" gap="2">
           {!s.safe && (
             <Text weight="medium">
-              {t("当前模型 · ", "Selected model · ") +
-                (m.turns.filter((t) => !t.agent).at(-1)?.model ?? "—")}
+              {t("当前模型 · ", "Selected model · ") + (selectedModel || "—")}
             </Text>
           )}
           {enabled(s, "alerts") &&
-            m.alerts.map((x) => (
-              <Box direction="row" key={x.rule} wrap gap="1" align="center">
-                <Text tone="warning">
-                  {ruleName(x.rule, t) +
-                    " " +
-                    x.value +
-                    " · " +
-                    short(x.agent ?? x.turn, 16)}
-                </Text>
-                <Button
-                  label={t("忽略 15 分钟", "Mute 15 min")}
-                  onPress={() => a.onPress({ ignore: x.rule })}
-                />
-              </Box>
-            ))}
+            m.alerts
+              .filter((x) => s.rules[x.rule].enabled && now - x.time < 600000)
+              .map((x) => (
+                <Box direction="row" key={x.rule} wrap gap="1" align="center">
+                  <Text tone="warning">
+                    {ruleName(x.rule, t) +
+                      " " +
+                      x.value +
+                      " · " +
+                      short(x.agent ?? x.turn, 16)}
+                  </Text>
+                  <Button
+                    label={t("忽略 15 分钟", "Mute 15 min")}
+                    onPress={() => a.onPress({ ignore: x.rule })}
+                  />
+                  {enabled(s, "diagnostics") &&
+                    locate(m.turns, x.turn, x.agent) && (
+                      <Button
+                        label={t("定位", "Locate")}
+                        onPress={() =>
+                          a.onPress({ view: locate(m.turns, x.turn, x.agent) })
+                        }
+                      />
+                    )}
+                </Box>
+              ))}
           {enabled(s, "diagnostics") && (
             <Box direction="column" gap="1">
               <Text>
@@ -226,6 +267,35 @@ export function board(p: Props, items: Snippet[], agents: readonly Info[]) {
               "Recent turns · elapsed includes tools. See the Mini App for request TTFT and TPS.",
             )}
           </Text>
+          <Switch
+            label={t("跨会话历史", "Across sessions")}
+            checked={!!v.archive}
+            onChange={(archive) => change({ archive, offset: 0 })}
+          />
+          {v.archive && (
+            <Box direction="column" gap="1">
+              <Input
+                label={t("项目", "Project")}
+                value={v.q ?? ""}
+                onInput={(q) => change({ q, offset: 0 })}
+              />
+              <Input
+                label={t("模型", "Model")}
+                value={v.model ?? ""}
+                onInput={(model) => change({ model, offset: 0 })}
+              />
+              <Select
+                label={t("时间", "Period")}
+                options={[
+                  { label: t("全部", "All"), value: "0" },
+                  { label: t("近一天", "Last day"), value: "1" },
+                  { label: t("近七天", "Last week"), value: "7" },
+                ]}
+                value={v.days ?? "0"}
+                onSelect={(days) => change({ days, offset: 0 })}
+              />
+            </Box>
+          )}
           <Switch
             label={t("只看异常", "Anomalies only")}
             checked={!!v.only}
@@ -315,10 +385,34 @@ export function board(p: Props, items: Snippet[], agents: readonly Info[]) {
               </Box>
             );
           })}
-          {!roster.length && (
+          {extra
+            .slice(
+              Math.max(0, offset - roster.length),
+              Math.max(0, offset + 6 - roster.length),
+            )
+            .map((info) => (
+              <Box key={info.id} direction="column">
+                <Text weight="medium">
+                  {(info.parentId ?? t("主会话", "Main session")) +
+                    " → " +
+                    short(
+                      redact(info.name || info.description || info.id).text,
+                    )}
+                </Text>
+                <Text tone="secondary">
+                  {info.status +
+                    " · " +
+                    t(
+                      "未观测到轮次，模型与用量不可用",
+                      "No observed turns. Model and usage unavailable.",
+                    )}
+                </Text>
+              </Box>
+            ))}
+          {!roster.length && !extra.length && (
             <Text tone="secondary">{t("暂无活动任务", "No active tasks")}</Text>
           )}
-          {paging(roster.length)}
+          {paging(roster.length + extra.length)}
         </Box>
       )}
       {page === "alerts" && (

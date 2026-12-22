@@ -46,3 +46,48 @@ test("pane tabs and insertion preserve draft", async () => {
   ).toEqual(true);
   expect(site.diagnostics).toEqual([]);
 });
+
+test("replays turn, child roster and threshold UI", async () => {
+  const turn = {
+    id: "t",
+    start: 10,
+    end: 1800,
+    last: 1700,
+    status: "completed",
+    duration: 1790,
+    tools: [{ name: "edit", id: "e", status: "error", ms: 5 }],
+    issues: ["turn"],
+    overlaps: [],
+    usage: {
+      inputTokens: 300,
+      outputTokens: 120,
+      cacheReadTokens: 160,
+      cacheWriteTokens: 0,
+    },
+  };
+  const live = JSON.stringify({
+    turns: [turn, { ...turn, id: "child", agent: "a" }],
+    alerts: [],
+    last: {},
+    muted: {},
+    context: { window: 1000, percent: 30 },
+  });
+  const site = await mount({
+    register,
+    site: "pane",
+    id: "minimax-code-xtools",
+    state: { live },
+    agent: {
+      list: () => [
+        { id: "b", type: "task", status: "running", description: "Plan" },
+      ],
+    },
+  });
+  await runCommand(site, "xtools", "diagnostics");
+  expect(find(site, { text: /300/ })).toBeDefined();
+  await runCommand(site, "xtools", "agents");
+  expect(find(site, { text: /Plan/ })).toBeDefined();
+  await runCommand(site, "xtools", "alerts");
+  expect(find(site, { type: "Switch" })).toBeDefined();
+  expect(site.diagnostics).toEqual([]);
+});
