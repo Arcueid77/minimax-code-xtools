@@ -1,0 +1,26 @@
+{
+  "name": "minimax-code-xtools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local tools for MiniMax Code Desktop",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx --test test/*.test.ts",
+    "build": "node scripts/build.mjs",
+    "verify": "npm run check && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.27.7",
+    "fflate": "^0.8.4",
+    "happy-dom": "^20.14.6",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
