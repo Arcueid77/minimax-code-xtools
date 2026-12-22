@@ -7,7 +7,7 @@ export type Snippet = {
   star: boolean;
 };
 export function parseLibrary(text: string): Snippet[] {
-  if (text.length > 60000) throw Error("limit");
+  if (text.length > 9600) throw Error("limit");
   const input: unknown = JSON.parse(text);
   if (!Array.isArray(input) || input.length > 100) throw Error("limit");
   const seen = new Set<string>();

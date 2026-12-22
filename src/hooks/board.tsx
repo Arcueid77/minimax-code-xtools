@@ -1,0 +1,401 @@
+import {
+  Box,
+  Button,
+  Text,
+  Input,
+  Select,
+  Switch,
+  Progress,
+} from "@minimax/mcode-plugin-extension/ui";
+import {
+  enabled,
+  settings,
+  rules,
+  type Feature,
+  type Rule,
+} from "../core/features";
+import { agentTotals, usageMetrics, type Turn } from "../core/metrics";
+import { short, redact } from "../core/privacy";
+import { names, num, ruleName, time, type Props, type View } from "./view";
+import { library } from "./library";
+import type { Snippet } from "../core/snippets";
+type Info = {
+  id: string;
+  name?: string;
+  description: string;
+  parentId?: string;
+  status: string;
+};
+export function board(p: Props, items: Snippet[], agents: readonly Info[]) {
+  const { t, s, m, v, a, now } = p;
+  const features: Feature[] = ["alerts", "diagnostics", "agents", "snippets"];
+  const pages = [
+    ["home", t("概览", "Overview")],
+    ...features.filter((k) => enabled(s, k)).map((k) => [k, t(...names[k])]),
+    ["settings", t("功能与设置", "Settings")],
+  ];
+  const page = pages.find((x) => x[0] === v.page)?.[0] ?? "home";
+  const change = (patch: View) => a.onPress({ view: { ...v, ...patch } });
+  const context = m.context,
+    totals = m.totals;
+  const setRule = (k: Rule, patch: object) =>
+    a.onPress({
+      prefs: { ...s, rules: { ...s.rules, [k]: { ...s.rules[k], ...patch } } },
+    });
+  function renderTurn(turn: Turn) {
+    const met = usageMetrics(turn.usage),
+      u = turn.usage;
+    const details = v.selected === turn.id + (turn.agent ?? "");
+    return (
+      <Box
+        key={turn.id + (turn.agent ?? "")}
+        direction="column"
+        gap="1"
+        paddingY="2"
+      >
+        <Text weight="medium">
+          {new Date(turn.start).toLocaleTimeString() +
+            " · " +
+            (turn.agent ? short(turn.agent, 22) : (turn.model ?? "—")) +
+            " · " +
+            turn.status}
+        </Text>
+        <Text tabular>
+          {t("输入 / 输出 ", "In / out ") +
+            num(u?.inputTokens) +
+            " / " +
+            num(u?.outputTokens) +
+            " · " +
+            time(turn.duration)}
+        </Text>
+        <Text tone="secondary">
+          {t("缓存读 / 写 ", "Read / write ") +
+            num(u?.cacheReadTokens) +
+            " / " +
+            num(u?.cacheWriteTokens) +
+            " · " +
+            num(met.hit) +
+            "%"}
+        </Text>
+        {turn.issues.length > 0 && (
+          <Text tone="warning">
+            {turn.issues.map((i) => ruleName(i as Rule, t)).join(" · ")}
+          </Text>
+        )}
+        <Button
+          variant="plain"
+          label={
+            t("工具与轮次", "Tools and turn") +
+            " · " +
+            turn.tools.length +
+            (turn.trimmed ? "+" : "")
+          }
+          onPress={() =>
+            change({ selected: details ? "" : turn.id + (turn.agent ?? "") })
+          }
+        />
+        {details && (
+          <Box direction="column" gap="1">
+            <Text mono size="xs">
+              {turn.id}
+            </Text>
+            {turn.tools.map((c) => (
+              <Text
+                key={c.id}
+                size="sm"
+                tone={c.status && c.status !== "ok" ? "warning" : "secondary"}
+              >
+                {[
+                  c.name,
+                  time(c.ms ?? (!c.status ? now - c.start : undefined)),
+                  c.status ?? "…",
+                  c.reason,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            ))}
+          </Box>
+        )}
+      </Box>
+    );
+  }
+  const offset = v.offset ?? 0;
+  const history = m.turns.filter((r) => !v.only || r.issues.length).reverse();
+  const ranked = agentTotals(m.turns);
+  const roster = ranked.filter(
+    (r) => v.done || r.latest.status !== "completed" || !r.latest.agent,
+  );
+  const max = Math.max(1, ...ranked.map((r) => r.total ?? 0));
+  const paging = (n: number) => (
+    <Box direction="row" gap="2" wrap>
+      {offset > 0 && (
+        <Button
+          label={t("上一页", "Previous")}
+          onPress={() => change({ offset: offset - 6 })}
+        />
+      )}
+      {offset + 6 < n && (
+        <Button
+          label={t("下一页", "Next")}
+          onPress={() => change({ offset: offset + 6 })}
+        />
+      )}
+    </Box>
+  );
+  const labels = pages.map(([value, label]) => ({ value, label }));
+  return (
+    <Box direction="column" padding="3" gap="3">
+      <Select
+        label="XTools"
+        value={page}
+        options={labels}
+        onSelect={(page) => a.onPress({ view: { page } })}
+      />
+      {s.safe && (
+        <Text tone="warning">
+          {t("安全模式 · 已暂停采集", "Safe mode · collection paused")}
+        </Text>
+      )}
+      {page === "home" && (
+        <Box direction="column" gap="2">
+          {!s.safe && (
+            <Text weight="medium">
+              {t("当前模型 · ", "Selected model · ") +
+                (m.turns.filter((t) => !t.agent).at(-1)?.model ?? "—")}
+            </Text>
+          )}
+          {enabled(s, "alerts") &&
+            m.alerts.map((x) => (
+              <Box direction="row" key={x.rule} wrap gap="1" align="center">
+                <Text tone="warning">
+                  {ruleName(x.rule, t) +
+                    " " +
+                    x.value +
+                    " · " +
+                    short(x.agent ?? x.turn, 16)}
+                </Text>
+                <Button
+                  label={t("忽略 15 分钟", "Mute 15 min")}
+                  onPress={() => a.onPress({ ignore: x.rule })}
+                />
+              </Box>
+            ))}
+          {enabled(s, "diagnostics") && (
+            <Box direction="column" gap="1">
+              <Text>
+                {t("主会话累计 · ", "Session · ") +
+                  num(usageMetrics(totals).tokens) +
+                  " tokens"}
+              </Text>
+              {context?.percent != null ? (
+                <Progress
+                  label={t("上下文", "Context")}
+                  value={context.percent}
+                  max={100}
+                />
+              ) : (
+                <Text tone="secondary">
+                  {t("上下文尚未测量", "Context unmeasured")}
+                </Text>
+              )}
+              <Text size="sm" tone="secondary">
+                {num(context?.tokens) +
+                  " / " +
+                  num(context?.window) +
+                  " · " +
+                  (context?.breakdown
+                    ?.map((b) => b.kind + " " + b.tokens)
+                    .join(" · ") ?? "—")}
+              </Text>
+            </Box>
+          )}
+          <Text tone="secondary">
+            {t(
+              "从插件页打开 XTools 轻应用，可搜索历史、接力 CLI 会话和整理项目记忆。",
+              "Open the XTools Mini App from Plugins for history, CLI handoff and project memory.",
+            )}
+          </Text>
+        </Box>
+      )}
+      {page === "diagnostics" && (
+        <Box direction="column" gap="1">
+          <Text tone="secondary">
+            {t(
+              "最近轮次 · 总耗时含工具。请求级 TTFT 和 TPS 请在轻应用查看。",
+              "Recent turns · elapsed includes tools. See the Mini App for request TTFT and TPS.",
+            )}
+          </Text>
+          <Switch
+            label={t("只看异常", "Anomalies only")}
+            checked={!!v.only}
+            onChange={(only) => change({ only, offset: 0 })}
+          />
+          <Text size="sm">
+            {t("命中率趋势 · ", "Cache trend · ") +
+              history
+                .slice(0, 8)
+                .reverse()
+                .map((x) => num(usageMetrics(x.usage).hit))
+                .join(" → ")}
+          </Text>
+          {!history.length && (
+            <Text tone="secondary">{t("暂无轮次", "No turns")}</Text>
+          )}
+          {history.slice(offset, offset + 6).map(renderTurn)}
+          {paging(history.length)}
+        </Box>
+      )}
+      {page === "agents" && (
+        <Box direction="column" gap="2">
+          <Switch
+            label={t("展开已完成子任务", "Show completed children")}
+            checked={!!v.done}
+            onChange={(done) => change({ done, offset: 0 })}
+          />
+          <Text tone="secondary">
+            {t(
+              "按已观测 Token 排序 · + 表示有缺失",
+              "Observed tokens, descending · + indicates incomplete data",
+            )}
+          </Text>
+          {roster.slice(offset, offset + 6).map((r) => {
+            const x = r.latest,
+              info = agents.find((i) => i.id === x.agent);
+            const name = x.agent
+              ? redact(info?.name || info?.description || x.agent).text
+              : t("主 Agent", "Main agent");
+            return (
+              <Box
+                direction="column"
+                key={x.agent ?? "root"}
+                gap="1"
+                paddingY="2"
+              >
+                <Text weight="semibold">
+                  {(x.agent
+                    ? (info?.parentId ?? t("主会话", "Main session")) + " → "
+                    : "") + short(name, 100)}
+                </Text>
+                <Text>
+                  {(x.model ?? "—") +
+                    " · " +
+                    (info?.status ?? x.status) +
+                    " · " +
+                    new Date(r.first).toLocaleTimeString() +
+                    " · " +
+                    time((x.end ?? now) - r.first)}
+                </Text>
+                {r.total != null ? (
+                  <Progress
+                    label={String(r.total) + (r.partial ? "+" : "") + " tokens"}
+                    value={r.total}
+                    max={max}
+                  />
+                ) : (
+                  <Text>Tokens —</Text>
+                )}
+                <Text tone={r.failures ? "warning" : "secondary"}>
+                  {t("失败 ", "Failures ") +
+                    r.failures +
+                    " · " +
+                    (x.tools
+                      .filter((c) => !c.status)
+                      .map((c) => c.name)
+                      .join(", ") || "—")}
+                </Text>
+                {x.overlaps.length > 0 && (
+                  <Text tone="warning">
+                    {t(
+                      "可能同时写入同一文件 #",
+                      "Possible simultaneous edit #",
+                    ) + x.overlaps.join(", #")}
+                  </Text>
+                )}
+              </Box>
+            );
+          })}
+          {!roster.length && (
+            <Text tone="secondary">{t("暂无活动任务", "No active tasks")}</Text>
+          )}
+          {paging(roster.length)}
+        </Box>
+      )}
+      {page === "alerts" && (
+        <Box direction="column" gap="3">
+          {rules.map((k) => (
+            <Box key={k} direction="column" gap="1">
+              <Switch
+                label={ruleName(k, t)}
+                checked={s.rules[k].enabled}
+                onChange={(enabled) => setRule(k, { enabled })}
+              />
+              <Box direction="row" wrap gap="2">
+                {(["threshold", "cooldown"] as const).map((field) => (
+                  <Input
+                    key={field}
+                    label={
+                      field === "threshold"
+                        ? t("阈值", "Threshold")
+                        : t("冷却秒数", "Cooldown (s)")
+                    }
+                    value={String(s.rules[k][field])}
+                    submitLabel={t("应用", "Apply")}
+                    onSubmit={(n) => setRule(k, { [field]: Number(n) })}
+                  />
+                ))}
+              </Box>
+            </Box>
+          ))}
+        </Box>
+      )}
+      {page === "snippets" && library(p, items)}
+      {page === "settings" && (
+        <Box direction="column" gap="2">
+          <Select
+            label="语言 / Language"
+            value={s.lang}
+            options={[
+              { label: t("运行环境", "Runtime locale"), value: "auto" },
+              { label: "中文", value: "zh" },
+              { label: "English", value: "en" },
+            ]}
+            onSelect={(lang) => a.onPress({ prefs: settings({ ...s, lang }) })}
+          />
+          <Switch
+            label={t("安全模式", "Safe mode")}
+            checked={s.safe}
+            onChange={(safe) => a.onPress({ prefs: { ...s, safe } })}
+          />
+          {features.map((k) => (
+            <Switch
+              key={k}
+              label={t(...names[k])}
+              checked={!s.disabled.includes(k)}
+              onChange={(on) =>
+                a.onPress({
+                  prefs: {
+                    ...s,
+                    disabled: on
+                      ? s.disabled.filter((x) => x !== k)
+                      : [...s.disabled, k],
+                  },
+                })
+              }
+            />
+          ))}
+          <Button
+            label={t("恢复默认设置", "Restore defaults")}
+            onPress={() => a.onPress({ prefs: settings() })}
+          />
+          <Text tone="secondary">
+            {t(
+              "仅控制原生扩展。轻应用有独立的本地设置。",
+              "Native extension only. Mini App settings are separate.",
+            )}
+          </Text>
+        </Box>
+      )}
+    </Box>
+  );
+}

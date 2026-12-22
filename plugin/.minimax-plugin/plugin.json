@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "name": "minimax-code-xtools",
+  "displayName": "MiniMax Code XTools",
+  "version": "0.1.0",
+  "description": "Local diagnostics, alerts, project memory, CLI handoffs and reusable prompts. 本地诊断、预警与跨 CLI 接力。",
+  "author": "Arcueid77",
+  "icon": "icon.png",
+  "category": "Other",
+  "exampleQueries": [],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [],
+  "hooks": ["hooks/hooks.json"]
+}
