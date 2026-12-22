@@ -1,0 +1,35 @@
+name: Verify XTools
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm run verify
+      - uses: actions/upload-artifact@v6
+        if: matrix.os == 'windows-latest'
+        with:
+          name: minimax-code-xtools-plugin
+          path: dist/minimax-code-xtools-*.zip
+          if-no-files-found: error
+          retention-days: 14
