@@ -9,19 +9,21 @@ export function redact(value: string) {
       /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/gi,
       () => mark("private-key"),
     )
-    .replace(/\bBearer\s+[^\s"'<>;,]+/gi, () => mark("bearer"))
+    .replace(/\b(Bearer|Basic)[ \t]+[^\s"'<>;,]+/gi, (_, kind: string) =>
+      mark(kind.toLowerCase()),
+    )
     .replace(
       /(https?:\/\/)[^/\s@]+@/gi,
       (_, scheme) => scheme + mark("url") + "@",
     )
     .replace(
-      /(["']?\b(?:[\w.-]*?(?:api[_-]?key|password|passwd|secret|access[_-]?key|token|authorization|credential)|pwd|密钥|密码)["']?\s*(?:=|:|：|\s)\s*)(?!"?\[REDACTED)(?:"(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;}]+)/gi,
+      /(["']?(?:\b[\w.-]{0,72}?(?:api[ _-]?key|password|passwd|secret|access[_-]?key|token|authorization|credential|pwd)\b|密钥|密码|口令)["']?[ \t]{0,24}[=:：][ \t]{0,24}|--(?:password|passwd|api-key|token|secret)[ \t]+)(?!(?:[ \t"']*)\[REDACTED)(?:"(?:[^"\\]|\\.)*(?:"|$)|'[^']*(?:'|$)|[^\s,;}]+)/gi,
       (_, prefix: string) =>
         prefix +
-        mark(/pass|pwd|密码/i.test(prefix) ? "password" : "credential"),
+        mark(/pass|pwd|密码|口令/i.test(prefix) ? "password" : "credential"),
     )
     .replace(
-      /\b(?:sk[-_][\w-]{10,}|(?:gh[pousr]_|github_pat_|xox[baprs]-|AKIA)[\w-]{10,}|AIza[\w-]{20,}|eyJ[\w-]+\.[\w-]+\.[\w-]+)\b/g,
+      /\b(?:sk[-_][\w-]{8,}|(?:gh[pousr]_|github_pat_|xox[baprs]-|AKIA)[\w-]{10,}|AIza[\w-]{20,}|eyJ[\w-]+\.[\w-]+\.[\w-]+)\b/g,
       () => mark("key"),
     )
     .replace(

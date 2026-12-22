@@ -181,3 +181,28 @@ test("Cursor plain text, Kimi committed rows, Gemini JSONL and refresh", async (
       "ok",
     );
 });
+test("large catalogs page without reindexing and invalidate old selections on explicit refresh", async (t) => {
+  const { file, c } = await fixture(t);
+  for (let i = 0; i < 10; i++)
+    await Promise.all(
+      Array.from({ length: 60 }, (_, j) =>
+        file(
+          ".cursor/projects/demo/agent-transcripts/" + (60 * i + j) + ".txt",
+          "user:\nexample",
+        ),
+      ),
+    );
+  const first = await c.list("cursor");
+  assert.equal(first.total, 600);
+  assert.equal(first.rows.length, 20);
+  const second = await c.list("cursor", "", "", 20);
+  assert(
+    !second.rows.some((x) => first.rows.find((y) => y.handle === x.handle)),
+  );
+  const id = first.rows[0].handle,
+    preview = await c.preview(id, 0, "");
+  assert.equal(c.selection(id, preview.revision).messages.length, 1);
+  assert.throws(() => c.selection(id, "wrong"));
+  await c.list("cursor", "", "", 0, true);
+  assert.throws(() => c.selection(id, preview.revision));
+});

@@ -118,9 +118,9 @@ function interrupt(t: Turn, now: number) {
 }
 export function track(m: Monitor, e: Event | Other, s: Settings, now: number) {
   if (
-    !["alerts", "diagnostics", "agents"].some((id) =>
-      enabled(s, id as "agents"),
-    )
+    !enabled(s, "alerts") &&
+    !enabled(s, "diagnostics") &&
+    !enabled(s, "agents")
   )
     return initial();
   m.alerts = m.alerts.filter(
@@ -157,13 +157,6 @@ export function track(m: Monitor, e: Event | Other, s: Settings, now: number) {
     return m;
   }
   if (!("turnId" in e)) return m;
-  if (
-    e.agentId &&
-    !enabled(s, "agents") &&
-    !enabled(s, "alerts") &&
-    !enabled(s, "diagnostics")
-  )
-    return m;
   let t = m.turns.find((t) => t.id === e.turnId && t.agent === e.agentId);
   if (e.type === "start") {
     if (t) return m;

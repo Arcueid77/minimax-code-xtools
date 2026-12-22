@@ -55,3 +55,15 @@ test("never keep credentials or home names in previews", () => {
   );
   assert.equal(Object.keys(result.counts).length, 7);
 });
+test("redacts localized assignments, authentication schemes and CLI flags without losing prose", () => {
+  const sample =
+    '密码：sensitive 密钥:abcdef API Key: zzz Authorization: Basic YWJjZA== --token cli_test\n"api_key":"test-key"';
+  const x = redact(sample);
+  assert.doesNotMatch(x.text, /sensitive|abcdef|zzz|YWJjZA|cli_test|test-key/);
+  assert.equal(x.counts.basic, 1);
+  assert.equal(redact(x.text).text, x.text);
+  assert.equal(
+    redact("token count and password policy").text,
+    "token count and password policy",
+  );
+});

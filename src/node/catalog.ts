@@ -34,6 +34,7 @@ const patterns: Record<Source, [string, RegExp, number][]> = {
   opencode: [],
 };
 type FileRef = {
+  size?: number;
   source: Source;
   file: string;
   id?: string;
@@ -141,6 +142,7 @@ export class Catalog {
     refresh = false,
   ) {
     if (!sources.includes(source)) throw Error("source");
+    const previous = this.files.get(source);
     if (refresh) {
       this.files.delete(source);
       this.previews.clear();
@@ -148,7 +150,7 @@ export class Catalog {
     let entries = this.files.get(source);
     if (!entries) {
       const generation = this.generation;
-      const pending = this.scans.get(source) ?? this.index(source);
+      const pending = this.scans.get(source) ?? this.index(source, previous);
       this.scans.set(source, pending);
       try {
         entries = await pending;
@@ -176,7 +178,8 @@ export class Catalog {
         })),
     };
   }
-  private async index(source: Source) {
+  private async index(source: Source, previous?: FileRef[]) {
+    const known = new Map(previous?.map((ref) => [ref.file, ref]));
     const refs: FileRef[] = [];
     if (source === "opencode") {
       const file = path.join(this.home, ".local/share/opencode/opencode.db");
@@ -208,6 +211,16 @@ export class Catalog {
         const file = path.join(root, relative);
         try {
           const info = await checked(this.home, file);
+          const cached = known.get(file);
+          if (
+            cached &&
+            cached.updated === info.mtimeMs &&
+            cached.size === info.size
+          ) {
+            refs.push({ ...cached, handle: randomUUID() });
+            if (refs.length >= 3000) break;
+            continue;
+          }
           const pieces = relative.split("/");
           let project = pieces[0],
             title = pieces.at(-1)!.replace(/\.(jsonl?|txt)$/, "");
@@ -232,6 +245,7 @@ export class Catalog {
             project: bucket(project),
             title: short(redact(title).text),
             updated: info.mtimeMs,
+            size: info.size,
           });
           if (refs.length >= 3000) break;
         } catch {
