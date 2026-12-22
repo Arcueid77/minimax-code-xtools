@@ -12,8 +12,10 @@
     "check": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --import tsx --test test/*.test.ts",
     "build": "node scripts/build.mjs",
-    "verify": "npm run check && npm test && npm run build",
-    "check:sdk": "node scripts/sdk-check.mjs"
+    "verify": "npm run check && npm test && npm run build && npm run test:package",
+    "check:sdk": "node scripts/sdk-check.mjs",
+    "test:package": "node --test test/package.test.mjs",
+    "plugin": "node scripts/manage.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

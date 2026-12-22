@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { build } from "esbuild";
 import { zipSync } from "fflate";
+import { digests, inventory } from "./package-files.mjs";
 import { icon } from "./icon.mjs";
 const id = "minimax-code-xtools",
   root = "dist/" + id;
@@ -37,6 +38,7 @@ await build({
 });
 for (const asset of ["index.html", "style.css"])
   copyFileSync("src/client/" + asset, root + "/miniapp/client/" + asset);
+writeFileSync(root + "/" + inventory, digests(root));
 function tree(dir, prefix = "") {
   const files = {};
   for (const f of readdirSync(dir, { withFileTypes: true })) {
