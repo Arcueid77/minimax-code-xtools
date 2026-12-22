@@ -121,11 +121,14 @@ async function openCode(home: string, ref: FileRef) {
   });
 }
 export class Catalog {
+  private generation = 0;
+  private revisions = new WeakMap<Transcript, string>();
   private files = new Map<Source, FileRef[]>();
   private scans = new Map<Source, Promise<FileRef[]>>();
   private previews = new Map<string, Transcript>();
   constructor(private home: string) {}
   dispose() {
+    this.generation++;
     this.files.clear();
     this.previews.clear();
     this.scans.clear();
@@ -144,13 +147,15 @@ export class Catalog {
     }
     let entries = this.files.get(source);
     if (!entries) {
+      const generation = this.generation;
       const pending = this.scans.get(source) ?? this.index(source);
       this.scans.set(source, pending);
       try {
         entries = await pending;
+        if (generation !== this.generation) throw Error("expired");
         this.files.set(source, entries);
       } finally {
-        this.scans.delete(source);
+        if (this.scans.get(source) === pending) this.scans.delete(source);
       }
     }
     const all = entries.filter(
@@ -244,15 +249,25 @@ export class Catalog {
     if (!ref) throw Error("stale handle");
     let book = this.previews.get(handle);
     if (!book) {
+      const generation = this.generation;
       book =
         ref.source === "opencode"
           ? await openCode(this.home, ref)
           : await transcript(this.home, ref.file, ref.source, signal);
+      if (generation !== this.generation || signal?.aborted)
+        throw Error("expired");
+      this.revisions.set(book, randomUUID());
       delete book.project;
       if (this.previews.size >= 3)
         this.previews.delete(this.previews.keys().next().value!);
       this.previews.set(handle, book);
     }
+    return book;
+  }
+  selection(id: string, revision: string) {
+    const book = this.previews.get(id);
+    if (!book || !revision || this.revisions.get(book) !== revision)
+      throw Error("stale");
     return book;
   }
   async preview(
@@ -266,6 +281,7 @@ export class Catalog {
       .map((m, id) => ({ ...m, id }))
       .filter((m) => m.text.toLowerCase().includes(q.toLowerCase()));
     return {
+      revision: this.revisions.get(book)!,
       total: rows.length,
       skipped: book.skipped,
       rows: rows.slice(offset, offset + 8),

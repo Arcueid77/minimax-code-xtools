@@ -7,6 +7,7 @@ import {
   readdirSync,
   rmSync,
 } from "node:fs";
+import { build } from "esbuild";
 import { zipSync } from "fflate";
 import { icon } from "./icon.mjs";
 const id = "minimax-code-xtools",
@@ -18,6 +19,24 @@ for (const part of ["core", "hooks"])
   cpSync("src/" + part, root + "/" + part, { recursive: true });
 copyFileSync("LICENSE", root + "/LICENSE");
 writeFileSync(root + "/icon.png", icon());
+await build({
+  entryPoints: ["src/node/server.ts"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node22",
+  outfile: root + "/miniapp/node/server.mjs",
+});
+await build({
+  entryPoints: ["src/client/app.ts"],
+  bundle: true,
+  platform: "browser",
+  format: "esm",
+  target: "es2022",
+  outfile: root + "/miniapp/client/client.js",
+});
+for (const asset of ["index.html", "style.css"])
+  copyFileSync("src/client/" + asset, root + "/miniapp/client/" + asset);
 function tree(dir, prefix = "") {
   const files = {};
   for (const f of readdirSync(dir, { withFileTypes: true })) {

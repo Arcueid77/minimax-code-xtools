@@ -93,7 +93,7 @@ export class FeatureManager {
       } catch {
         return false;
       }
-      if (!u.needs?.every((n) => visit(n, [...path, id])) && u.needs)
+      if (u.needs && !u.needs.every((n) => visit(n, [...path, id])))
         return false;
       requested.add(id);
       return true;

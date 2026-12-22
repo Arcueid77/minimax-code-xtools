@@ -17,9 +17,9 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "esbuild": "^0.27.7",
+    "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"
