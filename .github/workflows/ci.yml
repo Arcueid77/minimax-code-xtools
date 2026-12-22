@@ -26,10 +26,4 @@ jobs:
           cache: npm
       - run: npm ci --no-fund --no-audit
       - run: npm run verify
-      - uses: actions/upload-artifact@v6
-        if: matrix.os == 'windows-latest'
-        with:
-          name: minimax-code-xtools-plugin
-          path: dist/minimax-code-xtools-*.zip
-          if-no-files-found: error
-          retention-days: 14
+      - run: npm run package:check

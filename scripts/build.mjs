@@ -38,10 +38,17 @@ await build({
 });
 for (const asset of ["index.html", "style.css"])
   copyFileSync("src/client/" + asset, root + "/miniapp/client/" + asset);
+for (const file of Object.keys(tree(root))) {
+  if (file.endsWith(".png")) continue;
+  const p = root + "/" + file;
+  writeFileSync(p, readFileSync(p, "utf8").replaceAll("\r\n", "\n"));
+}
 writeFileSync(root + "/" + inventory, digests(root));
 function tree(dir, prefix = "") {
   const files = {};
-  for (const f of readdirSync(dir, { withFileTypes: true })) {
+  for (const f of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  )) {
     const name = prefix + f.name,
       path = dir + "/" + f.name;
     if (f.isDirectory()) Object.assign(files, tree(path, name + "/"));

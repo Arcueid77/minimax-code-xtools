@@ -5,4 +5,5 @@ coverage/
 *.log
 *.tsbuildinfo
 *.zip
+!packages/*.zip
 .DS_Store

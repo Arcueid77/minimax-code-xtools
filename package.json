@@ -14,6 +14,8 @@
     "build": "node scripts/build.mjs",
     "verify": "npm run check && npm test && npm run build && npm run test:package",
     "check:sdk": "node scripts/sdk-check.mjs",
+    "package:stage": "npm run build && node scripts/delivery.mjs stage",
+    "package:check": "node scripts/delivery.mjs",
     "test:package": "node --test test/package.test.mjs",
     "plugin": "node scripts/manage.mjs"
   },
