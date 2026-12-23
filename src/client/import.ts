@@ -179,7 +179,7 @@ export function imports() {
         id,
         revision,
         ids: [...selected.keys()],
-        lang: document.documentElement.lang,
+        lang: t("zh", "en"),
       });
       draft.replaceChildren();
       const text = input(

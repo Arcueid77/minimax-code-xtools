@@ -21,11 +21,24 @@ declare global {
     miniapp?: Mini;
   }
 }
-export const root = document.querySelector("main")!;
+export let root = document.querySelector("main")!;
+type Desktop = {
+  surface: ShadowRoot;
+  request: (op: string, arg: unknown, signal: AbortSignal) => Promise<unknown>;
+  insert: (text: string) => void;
+  navigate: (id: string) => void;
+};
+let desktop: Desktop | undefined;
+export function useDesktop(d: Desktop) {
+  desktop = d;
+  root = d.surface.querySelector("main")!;
+}
 let english = false;
 export function locale(en: boolean) {
   english = en;
-  document.documentElement.lang = en ? "en" : "zh";
+  ((desktop?.surface.host as HTMLElement) ?? document.documentElement).lang = en
+    ? "en"
+    : "zh";
 }
 export function t(zh: string, en: string) {
   return english ? en : zh;
@@ -54,7 +67,7 @@ export function muted(text: string) {
   return el("p", text, "muted");
 }
 export function notify(msg: string) {
-  const n = document.querySelector("#status")!;
+  const n = (desktop?.surface ?? document).querySelector("#status")!;
   n.replaceChildren();
   if (msg)
     n.append(
@@ -193,6 +206,11 @@ export async function api<T>(op: string, body: unknown = {}): Promise<T> {
   const c = (current = new AbortController());
   root.setAttribute("aria-busy", "true");
   try {
+    if (desktop) {
+      const result = await desktop.request(op, body, c.signal);
+      c.signal.throwIfAborted();
+      return result as T;
+    }
     const r = await fetch("/api/" + op, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-XTools": "1" },
@@ -211,6 +229,7 @@ export async function api<T>(op: string, body: unknown = {}): Promise<T> {
   }
 }
 export function append(text: string) {
+  if (desktop) return desktop.insert(text);
   const composer = window.miniapp?.host?.composer;
   if (!composer)
     return notify(
@@ -231,6 +250,7 @@ export function append(text: string) {
   );
 }
 export function jump(sessionId: string) {
+  if (desktop) return desktop.navigate(sessionId);
   const nav = window.miniapp?.host?.navigation;
   if (!nav)
     return notify(
