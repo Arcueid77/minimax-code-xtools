@@ -8,6 +8,9 @@ export async function example(home: string) {
   const db = new DatabaseSync(file);
   db.exec(`
  CREATE TABLE local_runtime_sessions (session_id,title,workspace_dir,status,updated_at_ms,agent_name,parent_session_id,created_at_ms);
+ CREATE TABLE local_runtime_turn_diff_journal (session_id,turn_id,tool_name,tool_call_id,tool_status,created_at_ms,completed_at_ms,paths_json);
+ CREATE TABLE local_runtime_turn_ingress (session_id,turn_id,status,accepted_at_ms,completed_at_ms);
+ INSERT INTO local_runtime_turn_ingress VALUES ('first','t2','completed',20,70);
  CREATE TABLE local_runtime_token_usage (id integer primary key,session_id,turn_id,model,ts,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens);
  CREATE TABLE local_runtime_message_rows (id integer primary key,session_id,role,turn_id,created_at_ms,data_json);
  INSERT INTO local_runtime_sessions VALUES ('first','sample','/Users/private/acorn','completed',10,'main',NULL,1),('foreign','other','/x','hidden',0,'other',NULL,1);

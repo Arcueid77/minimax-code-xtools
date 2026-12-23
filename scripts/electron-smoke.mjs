@@ -52,8 +52,12 @@ try {
       session = s;
       world = result.executionContextId;
     }
-    if (m === "Runtime.evaluate" && result.exceptionDetails)
-      throw Error(result.exceptionDetails.exception?.description);
+    if (m === "Runtime.evaluate" && result.exceptionDetails) {
+      console.error(
+        result.exceptionDetails.exception?.description?.slice(0, 400),
+      );
+      throw Error("fixture renderer");
+    }
     return result;
   };
   const make = desktopService(dir);
@@ -78,7 +82,7 @@ try {
   svc.dispose();
   // Capture the closed root in this fixture's isolated world, leaving it closed to page JS.
   const script =
-    "const attach=Element.prototype.attachShadow;Element.prototype.attachShadow=function(p){const el=attach.call(this,p);globalThis.testRoot=el;return el};\n" +
+    "const attach=Element.prototype.attachShadow;Element.prototype.attachShadow=function(p){const el=attach.call(this,p);if(this.hasAttribute('data-xtools-panel'))globalThis.testRoot=el;return el};\n" +
     (await readFile("dist/renderer.js", "utf8"));
   dispose = await connect(conn, script, make, (ok) => {
     if (ok === "connected") connected++;
@@ -144,6 +148,27 @@ try {
     "local bridge",
   );
   assert.equal(await run("testRoot.host.dataset.theme"), "dark");
+  await click(btn("Agent 监控"));
+  await click(btn("读取本机任务与用量"));
+  await until(
+    () => run("testRoot.textContent.includes('50 ms')"),
+    "agent turn",
+  );
+  await click(btn("预警"));
+  await click(btn("监测当前会话"));
+  await until(
+    () => run("document.querySelector('[data-xtools-alerts]') !== null"),
+    "watch",
+  );
+  await delay(550);
+  await click(entry);
+  await until(
+    () => run("testRoot.textContent.includes('会话速览')"),
+    "overview",
+  );
+  await click(btn("预警"));
+  await click(btn("结束监测"));
+  assert.ok(await run("document.querySelector('[data-xtools-alerts]')===null"));
   await click(btn("运行诊断"));
   await click(btn("读取会话列表"));
   await until(

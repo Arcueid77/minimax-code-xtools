@@ -20,6 +20,8 @@ import {
 } from "../client/ui";
 import { imports } from "../client/import";
 import { diagnostics } from "./diagnostics";
+import { agents } from "./agents";
+import { watcher } from "./alerts";
 import { notes } from "../client/notes";
 import {
   FeatureManager,
@@ -54,11 +56,19 @@ function start() {
   surface.append(style, header, main, status);
   const rpc = bridge();
   const manager = new FeatureManager();
+  const monitor = watcher(
+    rpc.request,
+    () => panel.hidden,
+    () => sidebar.close(false),
+  );
   let prefs = preferences(),
     page = "home",
     ready = false;
   const views: Partial<Record<Feature, () => unknown>> = {
     diagnostics: () => diagnostics(manager.has("memory")),
+    agents,
+    alerts: () =>
+      monitor.view(prefs.features, (features) => save({ ...prefs, features })),
     import: imports,
     memory: notes,
     snippets: () =>
@@ -113,6 +123,7 @@ function start() {
   }
   async function save(value: Prefs) {
     prefs = await api<Prefs>("configure", value);
+    monitor.reconcile(prefs.features);
     manager.reconcile(prefs.features);
     theme();
   }
@@ -120,6 +131,8 @@ function start() {
     return {
       home: t("概览", "Overview"),
       diagnostics: t("运行诊断", "Diagnostics"),
+      agents: t("Agent 监控", "Agents"),
+      alerts: t("预警", "Alerts"),
       import: t("会话导入", "Handoff"),
       memory: t("项目记忆", "Memory"),
       snippets: t("提示词", "Snippets"),
@@ -376,6 +389,7 @@ function start() {
   surface.addEventListener("keydown", (e) => e.stopPropagation());
   surface.addEventListener("click", (e) => e.stopPropagation());
   window.__xtoolsDispose = () => {
+    monitor.stop();
     sidebar.dispose();
     dark.removeEventListener("change", theme);
     rpc.dispose();

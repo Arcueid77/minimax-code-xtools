@@ -9,8 +9,11 @@ import { handoff } from "../node/handoff";
 import { preferences } from "./preferences";
 import { enabled, type Feature } from "../core/features";
 import { projectSessions, trends, report, messages, markdown } from "./history";
+import { activity } from "./activity";
 
 const operations: Record<string, Feature> = {
+  agents: "agents",
+  pulse: "alerts",
   projects: "diagnostics",
   trends: "diagnostics",
   messages: "diagnostics",
@@ -104,6 +107,10 @@ export function desktopService(home: string) {
           project = str(a.project);
         signal.throwIfAborted();
         switch (op) {
+          case "agents":
+            return activity(home, a, config);
+          case "pulse":
+            return activity(home, a, config, true);
           case "projects":
             return projectSessions(home, a);
           case "trends":
