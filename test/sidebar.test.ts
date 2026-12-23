@@ -45,6 +45,13 @@ test("native navigation slot, collapsed rail, safe composer selection and dispos
     const wait = () => new Promise((r) => setTimeout(r, 65));
     await wait();
     assert.equal(scope.querySelectorAll("[data-xtools-entry=rail]").length, 1);
+    scope.innerHTML =
+      '<div class="flex flex-col"><button type="button" class="mavis-sidebar-item">Plugins</button></div><div data-testid="sidebar-session-list"></div>';
+    await wait();
+    assert.equal(
+      scope.firstElementChild?.lastElementChild?.textContent,
+      "XTools",
+    );
     const overlay = d.createElement("div");
     overlay.dataset.testid = "chat-composer-overlay";
     overlay.innerHTML = "<textarea>original</textarea>";

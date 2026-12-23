@@ -60,7 +60,12 @@ function start() {
     rpc.request,
     () => panel.hidden,
     () => sidebar.close(false),
+    () => {
+      nextPage = "alerts";
+      sidebar.open();
+    },
   );
+  let nextPage = "home";
   let prefs = preferences(),
     page = "home",
     ready = false;
@@ -360,7 +365,8 @@ function start() {
       manager.reconcile(prefs.features);
       theme();
       ready = true;
-      show("home");
+      show(nextPage);
+      nextPage = "home";
     } catch (e) {
       if ((e as Error).name !== "AbortError")
         title(

@@ -147,7 +147,10 @@ export async function connect(
       if (sessionId !== v.session || !v.session) continue;
       if (method === "Page.frameNavigated" && !params.frame.parentId)
         await load(v, params.frame);
-      if (method === "Page.navigatedWithinDocument" && !isChat(params.url))
+      if (
+        method === "Page.navigatedWithinDocument" &&
+        (!v.context || !isChat(params.url))
+      )
         await load(v);
       if (method === "Runtime.bindingCalled") await serve(v, params);
     }

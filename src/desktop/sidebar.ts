@@ -25,6 +25,12 @@ export function place() {
       '.mavis-sidebar-item:is(.group\\/nav, :has(>button[aria-label])),[data-testid="web-sidebar-fixed-navigation"] .mavis-sidebar-item',
     );
     if (nav) return { scope, anchor: nav, rail: false, before: false };
+    // Some Desktop builds render a direct button instead of a labelled wrapper.
+    const direct = find(
+      '.flex-col > button.mavis-sidebar-item:not([data-testid^="rail-nav-"])',
+    );
+    if (direct && !direct.closest('[data-testid="sidebar-session-list"]'))
+      return { scope, anchor: direct, rail: false, before: false };
     const fallback = find(
       '[data-testid="sidebar-footer-actions"],[data-testid="sidebar-sections"],[data-testid="sidebar-session-list"]',
     );
@@ -143,6 +149,15 @@ export function mount(
   }
   const ob = new MutationObserver((changes) => {
     if (
+      current?.wrap.isConnected &&
+      host?.anchor.isConnected &&
+      panel.isConnected &&
+      changes.every(
+        (r) => r.type === "childList" && !host?.scope.contains(r.target),
+      )
+    )
+      return;
+    if (
       changes.some(
         (r) =>
           r.type === "attributes" ||
@@ -191,6 +206,7 @@ export function mount(
   );
   sync();
   return {
+    open: () => toggle(true),
     close: (restore = true) => toggle(false, restore),
     dispose: () => {
       disposed = true;

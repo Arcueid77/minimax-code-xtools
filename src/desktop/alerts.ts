@@ -35,6 +35,7 @@ export function watcher(
   rpc: (op: string, arg: unknown, signal: AbortSignal) => Promise<unknown>,
   hidden: () => boolean,
   close: () => void,
+  edit: () => void,
 ) {
   let timer = 0,
     run: AbortController | undefined,
@@ -115,7 +116,10 @@ export function watcher(
           }),
         );
       }
-      content.append(button(t("结束监测", "Stop watching"), stop));
+      content.append(
+        button(t("预警设置", "Alert settings"), edit),
+        button(t("结束监测", "Stop watching"), stop),
+      );
     }
     async function poll() {
       if (ctl.signal.aborted) return;
