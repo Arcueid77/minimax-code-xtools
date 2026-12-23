@@ -1,5 +1,13 @@
 # Changelog / 变更记录
 
+## 0.3.0 · Windows 桌面版 / Portable Windows build
+
+- 双击 Launch.cmd 从左侧打开 XTools，支持折叠导航、快捷键和刷新重挂载。Open XTools on the left, including in the collapsed rail. Only the newly launched chat is attached.
+- 本机监测、Agent 层级和文件修改冲突提示。Local, time-limited alerts, agent hierarchy and edit overlap checks.
+- 53 周热力图、缓存趋势、跨会话搜索、脱敏摘录和多选导出。Usage calendar, cache trends, local message search and multi-session Markdown excerpts.
+- 会话接力扩展到 24 种来源。草稿检查、可替换变量、星标和项目记忆。24 handoff sources, draft checks, variables, favorites and local memory.
+- 默认分发 Windows 便携包。旧插件独立保留。使用临时本机调试端口，详见安装文档。The standalone build uses an ephemeral loopback debugging port. The previous plugin is separate.
+
 ## 0.2.0 · 2026-12-23 · 社区版 / Community build
 
 - 移除宿主内部数据库和会话文件访问。改用官方会话读取、按需观察和自有本地历史。Replaced the internal Host reader with official session APIs and a plugin-owned history index.

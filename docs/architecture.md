@@ -1,52 +1,24 @@
-# 架构 / Architecture
+# 桌面架构 / Desktop architecture
 
-## 一个包，两个入口 / One package, two surfaces
+## 启动和退出
 
-| 组件 | 职责 |
-|---|---|
-| `plugin/` | 清单、双语目录和包内说明。Manifest templates, catalog and package READMEs. |
-| `src/hooks/` | 静态注册原生事件、状态栏、面板与命令。Native extension adapter, prompt strip, pane and commands. |
-| `src/core/` | 预警、指标、功能开关、记录、片段和脱敏。Policies, measurements, storage partitions, snippets and redaction. |
-| `src/node/` | 按需回环服务、官方会话订阅、插件索引、导入与笔记。On-demand service, scoped observation, private index, local readers and notes. |
-| `src/client/` | 键盘可用的轻应用页面。Keyboard-accessible Mini App using DOM text nodes for untrusted content. |
-| `plugins/arcueid77/minimax-code-xtools/` | 自动生成并核对的可安装目录。Reproducible self-contained Git import folder. |
+- `Launch.cmd` 运行本地 Node.js 打包文件。`process.ts` 校验默认安装目录，检测已有进程。仅启动自有子进程，使用回环地址以及端口 0。端点来自子进程标准错误，额外核对端口和 PID。无需管理员、全局环境变量或安装包改写。
+- `transport.ts` 和 `connect.ts` 仅为生产地址 `app://./archon` 的顶层 page 创建隔离环境。绑定按窗口和执行上下文校验，导航、关闭和重载清理旧请求。绝不输出端点、页面正文或原始异常。
+- `sidebar.ts` 在侧栏内部定位展开或折叠的导航。缺少已知锚点时不往其他页面放置入口。组件使用封闭的 Shadow DOM。合并 DOM 变化并忽略无关聊天更新。页面销毁后释放监听器、观察器和定时任务。
+- CDP 自身能控制整个客户端。回环与 PID 校验限制了启动器的连接目标，无法阻止其他本机进程访问端口。完整退出客户端才会撤销该端口。
 
-原生层使用 [Extension API](https://code.minimax.cn/docs/extension/api) 和[官方事件](https://code.minimax.cn/docs/extension/events)。`above-prompt` 和 `pane` 提供入口，`next()` 保留其他插件，`ctx.prompt.fill` 仅追加。轮次通过 turnId 与 agentId 关联，工具另按 toolCallId 配对。空闲时释放定时器。重复调用、长时间无进展、并发写同一文件均属于提示，不能识别所有 shell 写入或路径别名。
+## 数据流
 
-The extension uses `ctx.state` for the active session and `ctx.store` for configuration, snippets and bounded history. It combines `turn.start/complete`, `tool.call/result`, `session.measure`, `ctx.session.usage()` and `ctx.agent.list()`. Missing child models are not inferred. Overlap detection compares normalized identifiers for concurrent write-like calls. Idle timers stop when no turn is active.
+- `service.ts` 仅接受已列出的业务操作，校验功能开关。桥接消息上限 250,000 字符，响应上限 3,000,000 字符。没有通用文件路径、命令执行或 URL 请求接口。
+- `history.ts` 和 `activity.ts` 只在用户请求时，通过 `src/node/files.ts` 打开固定的只读不可变 SQLite 快照。不读 WAL，不写数据库。会话 ID 限当前窗口已加载的候选项，Agent 可沿关联关系读子会话。与桌面内部表结构耦合，客户端升级可能导致数据暂缺。
+- `src/node/catalog.ts` 和各来源适配器按来源查找可信路径、检查链接、按需流式读取，返回短期句柄。摘录先脱敏，再由用户勾选。笔记和提示词使用独立本地文件。
+- `src/core/features.ts` 管理兼容性、开关、依赖和清理。桌面版不注册官方扩展、Mini App 或 MCP 服务，不依赖旧版插件。旧接口和测试保留作历史回归。
+- `scripts/desktop.mjs` 将渲染器和 Node 入口打包，固定 ZIP 顺序和时间。Windows 与 Linux CI 均从源码重建并比较摘要。Linux 任务验证构建，用户启动器仅支持 Windows。
 
-## 两套记录 / Independent histories
+## English
 
-- 原生面板按会话短标识分入 12 组，一次事件只更新一组。每组最多 100 条用量摘要和 100 条需求，分别受 56,000 和 48,000 个序列化字符限制，可能提前淘汰。每条摘要最多包含最近 8 个工具及错误分类。并发写同组可能丢失更新。主会话需求正文需独立开启，截取脱敏后的前 4,096 字，不保存附件。缺失的事件无法补录。
-- 轻应用只有 [session 读取权限](https://code.minimax.cn/docs/miniapp/reference/agent-api)。按需列出最近最多 50 个可见用户会话，`session.get` 核对目标和最新回复。点击记录后仅订阅这个会话的 `session.observe`，连接断开或离开页面时取消。同一会话最多一个订阅，所有窗口共用最多四个。每个完整轮次按勾选项写入状态、模型、已观察到的工具次数或最终回复。工具进度可能被宿主合并或丢弃。错过开始事件时不建立伪造记录。
-- 轻应用读取已观察的记录前再次核对会话权限。用户主动导入的独立记录无需会话授权。两者均在 `context.dataDir/history-v1.sqlite` 内，受 10,000 条总上限及 SQLite 页数限制。按写入顺序淘汰旧记录，按时间分页展示，每页 12 条。旧会话不在官方列表时，可能无法从界面回看其订阅记录。可以在设置清除。
-- 原生扩展与轻应用没有共享私有文件。复制导出页是用户操作。导出的本地交换数据含项目和模型名，导出需求时含脱敏正文。轻应用的「导出本页脱敏统计」输出另一个格式，只包含数值、分类和短标识。短标识不保证匿名。
+The portable entry runs a bundled Node.js process. It rejects existing Desktop instances, checks the child PID against the ephemeral loopback listener and only attaches to the production main chat page. The UI runs in an isolated world with a closed shadow root. Reattachment follows reloads. Sidebar, editor and navigation adapters require specific structural markers.
 
-Native history has 12 partitions per category, up to 100 entries each within character budgets. Concurrent writes in one partition can lose updates. The native pane keeps at most 36 live turns, 20 recent tools per turn and eight in each archived summary. Prompt capture is explicitly opt-in and limited to 4,096 redacted characters. No attachment content is saved.
+The bridge exposes bounded application operations. Local snapshots are immutable, read-only and may omit recent WAL writes. Local handoff readers validate roots and links, stream records and redact text before selection. Personal data resides in the XTools user directory. The official plugin SDK, Mini App host and MCP are independent of this build.
 
-The Mini App rechecks the selected conversation before showing its observed history. Only turns seen from start through finish are recorded. A per-view stream ends on disconnect, loss of access or navigation. No polling or missed-event replay. The latest 50 chats are discoverable, so older observed records may no longer be reachable through the list. Imported entries remain separately searchable offline. The shared 10,000-entry database keeps the newest insertions subject to its storage limit. The exchange format can include project names and text. Numeric exports exclude message bodies and use pseudonymous identifiers.
-
-## 导入示例 / Import format
-
-轻应用的「本地历史」接受原生面板生成的 `xtools/1` JSON、单段文本或以下 JSON。手动导入请填项目名，`at` 可省略，单位为毫秒。只接受 user 和 assistant。文件每次最多 120 KB、100 条记录，单段正文最多 32,000 个字符。预览脱敏后勾选条目，保存正文需再勾选一次。每个预览五分钟内可确认一次。导入不写入宿主会话。
-
-```json
-{
-  "messages": [
-    { "role": "user", "text": "检查新建工作区中的只读权限" },
-    { "role": "assistant", "text": "Add a test for a read-only workspace." }
-  ]
-}
-```
-
-Use the project field for manual imports. Accepts one plain text or Markdown excerpt, the JSON above, or one native `xtools/1` page. Optional `at` uses Unix milliseconds, defaulting to import time. Review up to 100 rows and 120 KB per file, with 32,000 characters per message. Confirm selected text separately. An opaque preview expires after five minutes. Imports never add a conversation to Desktop.
-
-## 计量与边界 / Measurements and trust
-
-Token 合计为输入、输出、缓存读和写之和。命中率为缓存读除以全部输入（含缓存读写）。任何必需项缺失时返回不可用。耗时含工具与等待。只读官方事件没有可靠的解码时长和压缩标记，无法提供逐请求 TPS、TTFT 或压缩年表，不通过上下文下降推断压缩。
-
-The sum requires input, output, cache read and cache write. The cache share uses all input including cache reads and writes. Missing counters remain unknown. Elapsed time includes tools and waiting. Host events do not supply per-request decode timing or a reliable compaction log. No TTFT or TPS is inferred from a complete turn.
-
-[宿主](https://code.minimax.cn/docs/miniapp/authors/node-runtime)为按需 Node 服务分配回环地址并鉴权。服务使用固定路由、参数化查询、独占创建的导出文件和只读外部来源。笔记写入 `memory-v1.json`，使用串行队列、版本检查和临时文件替换。所有用户数据仅保存在本机。详见[兼容性](support.md)。
-
-Desktop authenticates the on-demand loopback listener. Static files and API routes are allowlisted. Imports use fixed read-only roots. Notes use revision checks, serialized writes and same-directory replacement. No external servers or paid models are involved.
+CDP itself grants broad access to local processes. Only use this on a trusted machine and quit Desktop to close the port. The application is coupled to private Desktop markup and schema and may need updates when the host changes.

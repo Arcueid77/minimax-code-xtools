@@ -1,46 +1,24 @@
-# 安装与卸载 / Installation
+# 安装和卸载 / Installation and removal
 
-## 桌面端导入 / Desktop Git import
+## Windows 便携启动
 
-在 MiniMax Code Desktop 3.1.25 或以上版本，选择 **插件 → 创建 → 轻应用 → 从 Git 仓库导入**。根据[官方分享文档](https://code.minimax.cn/docs/miniapp/authors/share)，公开 Git 仓库需要指向完整插件目录。请粘贴下面的网址。
+1. 检查 `node --version`。推荐 Node.js 24 LTS。需要当前用户的默认安装路径 `%LOCALAPPDATA%\Programs\MiniMax Code\MiniMax Code.exe` 和对应的官方资源。
+2. 从 [README](../README.md) 下载便携 ZIP。用 PowerShell 运行 `Get-FileHash .\minimax-code-xtools-desktop-0.3.0.zip -Algorithm SHA256`，对照同一提交的 .sha256 文件。完整解压到新的用户目录。
+3. 保存工作，从托盘完全退出 Desktop。双击 **Launch.cmd** 并保留启动窗口。登录后打开聊天页，点击左侧 **XTools** 或按 **Ctrl + Alt + X**。侧栏折叠时显示一个 X 图标。Esc 返回聊天。
+4. 若只需要原版，完全退出客户端后用原快捷方式启动。首次运行如提示缺少 Node，请先安装 Node.js 24，再重新打开启动器。
 
-```text
-https://github.com/Arcueid77/minimax-code-xtools/tree/main/plugins/arcueid77/minimax-code-xtools
-```
+启动器拒绝连接已经运行的客户端。不会自动关闭任务、更换账号、改写快捷方式或注册自启动。临时调试端口只应在可信电脑使用，其他本机程序可能访问。若连接失败也请完全退出新启动的客户端以关闭端口。仅关闭终端不足以关闭端口。
 
-核对提交、版本、来源、ID 和权限。导入后在本地聊天打开轻应用或使用 `/xtools`。客户端锁定预览的提交，需要更新时重新核对新版本。手动安装过同一 ID 时，先退出客户端并把旧目录备份到插件目录之外，避免重复加载。
+## 更新、回退与卸载
 
-Use **Plugins → Create → Mini App → Import from Git repository** and paste the complete subdirectory URL. Review the selected commit and session grant. Open the Mini App in a local chat or use `/xtools`. A Git import uses the selected revision. Check the new version before upgrading. Avoid installing two copies.
+退出后将新版本解压到另一空目录。保留旧目录即可回退。卸载只需移除解压目录。个人设置、笔记和摘录位于 `~/.minimax-code-xtools/desktop`，如要清除请单独备份和处理。关闭功能或恢复默认配置不会删除笔记。
 
-## ZIP 安装 / Manual ZIP
+v0.2.0 插件和桌面版相互独立。若看到两处入口，可在插件页停用旧版。由本仓库脚本安装的旧版，可以在源码根目录执行 `node scripts/manage.mjs verify`，确认目标后使用 `npm run legacy:uninstall`。该命令核对清单并移到 `~/.minimax-code-xtools-backups`。不要移动整个插件目录。新版不会自动迁移旧数据。
 
-下载同一提交的 [ZIP](../packages/minimax-code-xtools-0.2.0.zip) 与 [校验文件](../packages/minimax-code-xtools-0.2.0.zip.sha256)，核对来源及 SHA-256。校验值只能检查一致性。退出 Desktop 后解压到用户数据目录的 plugins 下。默认目标是 `%USERPROFILE%\.minimax\plugins\minimax-code-xtools\`。自定义目录按实际路径处理。保留隐藏文件，检查 `.minimax-plugin/plugin.json`，只套一层插件目录。
+## Portable Windows setup
 
-```powershell
-Get-FileHash -Algorithm SHA256 .\minimax-code-xtools-0.2.0.zip
-Get-Content .\minimax-code-xtools-0.2.0.zip.sha256
-```
+Use Node.js 24 LTS and the default per-user Desktop installation shown above. Download the archive from the [English README](../README.en.md), compare its SHA-256 with the receipt from the same commit and extract all four files into a new folder. Save your work and fully quit Desktop from the system tray. Run **Launch.cmd** and leave the terminal open. Select **XTools** on the left in a chat or press **Ctrl + Alt + X**. Press Esc to return.
 
-Review the source and compare the ZIP digest with the checksum from the same commit. With Desktop closed, extract to `<dataDir>/plugins/`. Check that `minimax-code-xtools/.minimax-plugin/plugin.json` exists under it. Reopen Desktop. Use a writable local chat for draft actions. The plugin starts its own Node entry on demand. No separate server installation is required.
+The launcher refuses existing instances. Other local processes may access its temporary debugging port. Use only on trusted computers. Fully quit Desktop to close the port, including after startup errors. Closing the terminal alone is insufficient.
 
-## 源码安装 / From source
-
-使用 Node.js 24，在开发仓库根目录运行。此工具仅处理默认用户目录。Use Node.js 24 from the project root. The helper targets the default user data location only.
-
-```sh
-npm ci
-npm run verify
-npm run package:check
-npm run plugin -- install
-npm run plugin -- verify
-```
-
-## 更新和移除 / Upgrade and removal
-
-建议退出 Desktop 后操作。手工安装且清单匹配时可从已验证的源码构建运行 `npm run plugin -- upgrade`。卸载使用 `npm run plugin -- uninstall`。这两条命令都会将旧插件移至 `~/.minimax-code-xtools-backups/`，发现未知文件、链接或修改会停止。恢复时只放回一个目录。通过 Desktop 导入的插件建议在客户端管理。
-
-For a verified manual installation, quit Desktop first. Use `npm run plugin -- upgrade` after building or `npm run plugin -- uninstall` to move the old package to the backup directory. The helper refuses unexpected inventory changes or links. Restore one copy at a time. Manage Desktop imports from Desktop.
-
-备份不含宿主管理的插件数据。需要删除历史时，先在两个入口的设置里分别清除。书签、提示词、导出和交接文件需单独处理。卸载工具不修改官方配置或数据库。独立 CLI 0.7.9 不会在列表里显示使用现代权限分组的本插件，请在 Desktop 核验。
-
-Package backups exclude Host-managed data. Erase histories on both surfaces before uninstalling if needed. Manage bookmarks, snippets, exports and handoffs separately. The helper leaves client settings and databases untouched. Standalone CLI 0.7.9 does not list this Desktop manifest. Verify using Desktop.
+For updates, extract into a new folder and keep the previous one for rollback. Quit Desktop and remove the extracted folder to uninstall. Back up any data in `~/.minimax-code-xtools/desktop` separately. The previous v0.2 plugin can be disabled independently. For script-managed copies only, verify with `node scripts/manage.mjs verify` before using `npm run legacy:uninstall` to move the verified package to the backup directory.

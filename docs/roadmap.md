@@ -1,18 +1,24 @@
-# 后续版本 / Roadmap
+# 后续工作 / Roadmap
 
-v0.2.0 完成本地历史索引和主动导入。下版优先评估草稿检查和已选记录的 Markdown 批量导出。只有公开接口能提供的内容才计入统计。Version 0.2.0 adds an independent index and explicit imports. Prioritize draft checks and batch export of selected entries next.
+## 优先验收
 
-| # | 方向 / Area | 建议与边界 / Decision and boundary |
-|---|---|---|
-| 1 | 多设备任务中心 / Device overview | [远程控制](https://code.minimax.cn/docs/code/automation/remote-control) 已支持手机跟进桌面任务。先等受支持的跨设备目录，避免重复任务控制。Wait for an authorized device catalog. |
-| 2 | 跨会话全文检索 / Full-text search | [官方历史页](https://code.minimax.cn/docs/code/workflows/tasks) 已提供任务搜索。仅补足代码块和终端输出覆盖，须先解决输出中的凭据及删除传播。Evaluate gaps in code and terminal indexing after privacy controls. |
-| 3 | M Plan 趋势 / Quota forecasts | [官方用量页](https://code.minimax.cn/docs/code/account/usage) 已展示套餐与余量。当前 session 计数不能代表套餐扣减，等明确的配额事件。No conversion from token counts to plan charges. |
-| 4 | 批量 Markdown / Batch Markdown | 可从显式选择、按会话预览、小批次和撤销记录起步。只处理用户获准读取的会话。Require per-session selection, previews and an export manifest. |
-| 5 | 草稿检查 / Draft checks | 下版候选。用 `ctx.prompt.read` 在手动操作时检查文本，不保存内容、不发送。附件内容仍不可见。Explicit text-only checks with no persistence. |
-| 6 | WebDAV | 暂缓。将来仅允许非敏感设置白名单，单独授权和密钥保管，不同步内容。Defer until isolated credentials and an opt-in allowlist exist. |
-| 7 | 通知与 Webhook / Notifications | 优先用[宿主通知权限](https://code.minimax.cn/docs/miniapp/reference/manifest)。外发另行授权，仅允许汇总字段。Prefer host notifications. Never send webhooks by default. |
-| 8 | 多项目写入冲突 / Cross-project writes | 先验证工作树与路径别名，再做跨会话相关性分析。禁止锁文件或干预任务。Validate worktree identity first. No file locking or task control. |
-| 9 | 本地索引 / Local index | 已完成。原生扩展分组记录轮次，轻应用增量写入自有 SQLite，正文和统计独立清除。Shipped with separate native storage and an incremental Mini App database. |
-| 10 | 跨设备统计 / Aggregate metrics | 暂缓。需要明确设备授权、去重、保留期和删除协议。Ship only after opt-in, deduplication, retention and deletion policies are defined. |
+- 真实 Windows Desktop 验收展开和折叠左栏、系统托盘、编辑器撤销与文件引用、升级重载及权限变化。
+- 用经授权的脱敏样本逐项确认来源格式、缓存字段含义、子任务状态和工具日志覆盖率。
+- 改善快照时效、命令失败关联与上下文分类。只有确认可观测数据后再开放新指标。
 
-所有版本都不通过修改客户端、抓取账号凭据或替用户授权来获取能力。No client patching, credential scraping or implicit authorization.
+## 已评估的增强
+
+| 能力 | 当前取舍 |
+| --- | --- |
+| 多设备任务中心、远程审批 | 需要受信设备身份、权限与撤销，保留官方流程 |
+| 正文、代码和终端检索 | 已支持已加载会话的可读正文和代码，终端日志待独立授权 |
+| M Plan 额度预测 | 缺可靠额度来源，不能从 Token 反推 |
+| 跨项目 Markdown | 支持勾选多会话合并导出，后续评估拆分文件 |
+| 草稿敏感检查 | 提供本地手动检查，不自动拦截发送 |
+| WebDAV 配置、通知与 Webhook | 需独立授权、目的地校验和敏感内容隔离 |
+| 并行文件冲突 | 有路径和时间的本机变更日志已支持，不做修改或合并 |
+| 历史索引、跨设备数值汇总 | 先验证快照性能。持久索引、去重、删除与跨机传输需要独立设计 |
+
+## English
+
+First validate the live Windows sidebar, tray behavior, draft undo, attachments and upgrades. Check real source formats with approved redacted examples. Improve snapshot freshness, context detail and command attribution when evidence is reliable. Remote control, account routing, WebDAV, webhooks and cross-device aggregation require additional privacy and permission work. Plan balances cannot be inferred from token usage.

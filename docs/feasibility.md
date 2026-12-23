@@ -1,3 +1,11 @@
+# 桌面方案更新 / Desktop feasibility
+
+v0.3.0 面向 Windows 左侧导航。官方扩展提供的输入框区域及右侧面板无法注册这个入口。独立启动器改用新进程的隔离渲染环境，需要临时调试端口。兼容性和风险详见 [当前架构](architecture.md) 与 [验收记录](acceptance.md)。下文保留早期官方扩展调研作为历史记录。
+
+The current Windows build adds a left-side entry via a separate launcher and a temporary local debugging port. See the current architecture and acceptance notes. The earlier SDK assessment below is historical.
+
+---
+
 # v0.1.0 技术可行性 / Feasibility
 
 > 历史评估，适用于 0.1.0。自 0.2.0 起已移除宿主内部存储读取，当前方案见[架构](architecture.md)。Historical notes for 0.1.0. The community package retired the internal storage adapter.

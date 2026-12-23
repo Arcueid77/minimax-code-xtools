@@ -247,7 +247,7 @@ on(one("#copy"), "click", async () => {
   const url = one("#url");
   try {
     await navigator.clipboard.writeText(url.textContent.trim());
-    message.textContent = local("已复制。现在可以粘贴到 Desktop。", "Copied. Paste the URL into Desktop.");
+    message.textContent = local("已复制 Windows 版下载链接。", "Windows download URL copied.");
   } catch {
     const selection = window.getSelection();
     selection?.selectAllChildren(url);
@@ -260,7 +260,7 @@ async function publishedPackage() {
   try {
     const options = { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(5500) };
     const response = await fetch(
-      raw + "/plugins/arcueid77/minimax-code-xtools/.minimax-plugin/plugin.json",
+      raw + "/package.json",
       options,
     );
     if (!response.ok) return;
@@ -268,17 +268,18 @@ async function publishedPackage() {
     if (
       name !== "minimax-code-xtools" ||
       !/^\d+\.\d+\.\d+$/.test(version) ||
-      "v" + version === one("[data-version]").textContent
+      version.localeCompare(one("[data-version]").textContent.slice(1), "en", { numeric: true }) <= 0
     )
       return;
-    const path = "/packages/" + name + "-" + version + ".zip";
+    const path = "/packages/" + name + "-desktop-" + version + ".zip";
     const checksum = await fetch(raw + path + ".sha256", options);
     if (!checksum.ok || !/^[a-f0-9]{64}\s/i.test(await checksum.text())) return;
     one("#zip").href = raw + path;
+    one("#url").textContent = raw + path;
     one("#digest").href = repository + "/blob/main" + path + ".sha256";
     for (const label of all("[data-version]")) label.textContent = "v" + version;
   } catch {
-    /* Offline or unavailable. The main directory remains usable. */
+    /* Offline or unavailable. The pinned archive remains usable. */
   }
 }
 on(window, "load", publishedPackage);

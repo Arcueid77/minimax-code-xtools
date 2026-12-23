@@ -181,7 +181,7 @@
         </picture>
         <div class="wrap intro">
           <a class="news" href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/CHANGELOG.md"
-            ><svg class="i" aria-hidden="true"><use href="#i-box" /></svg><b data-version>v0.2.0</b
+            ><svg class="i" aria-hidden="true"><use href="#i-box" /></svg><b data-version>v0.3.0</b
             ><span lang="zh-CN">更新日志</span><span lang="en">Changelog</span
             ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
           ></a>
@@ -196,10 +196,9 @@
           </h1>
           <p>
             <span lang="zh-CN"
-              >为 MiniMax Code Desktop 打造的开源工具箱。<br />追踪 Token 用量，监控 Agent，跨 CLI 接力。</span
+              >从 MiniMax Code 左侧打开的本地工具箱。<br />追踪 Token 用量，监控 Agent，跨 CLI 接力。</span
             ><span lang="en"
-              >An open-source toolkit for MiniMax Code Desktop.<br />
-              Track tokens, monitor agents and resume CLI work.</span
+              >A local toolkit in the MiniMax Code sidebar.<br />Track tokens, monitor agents and resume CLI work.</span
             >
           </p>
           <div class="actions">
@@ -252,17 +251,15 @@
             </h3>
             <p>
               <span lang="zh-CN"
-                >按项目、模型或时间筛选已记录的轮次。把 Token
-                用量、缓存命中率和工具失败次数放在一起看，找出值得追查的变化。</span
+                >按项目、模型和时间筛选请求。在 53 周热力图里找到活跃的日子，查看每次请求的用量和缓存命中率。</span
               ><span lang="en"
-                >Filter recorded turns by project, model or time. Compare token usage, cache hits and tool
-                failures to see where a run changed.</span
+                >Filter requests by project, model and time. Find busy days on a 53-week heatmap and check token counts and cache hits per request.</span
               >
             </p>
             <p>
-              <span lang="zh-CN">在原生面板查看子任务的用量排行，留意多个 Agent 同时写入同一文件的风险。</span
+              <span lang="zh-CN">在左侧打开 XTools，查看子任务的消耗排行和可能重叠的文件修改。</span
               ><span lang="en"
-                >In the native pane, compare agent usage and look for possible edits to the same file.</span
+                >Open XTools on the left to rank child sessions by usage and check for overlapping edits.</span
               >
             </p>
             <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/support.md"
@@ -281,18 +278,18 @@
               >
                 <img
                   loading="lazy"
-                  width="1820"
-                  height="1524"
-                  alt="轻应用显示两轮示例记录，缓存命中率从 86% 降至 42%"
-                  data-alt="Two sample turns in the Mini App with cache hits falling from 86% to 42%"
+                  width="2300"
+                  height="1832"
+                  alt="桌面版显示两轮示例记录，缓存命中率从 86% 降至 42%"
+                  data-alt="Two sample turns in XTools with cache hits falling from 86% to 42%"
                   src="./assets/history-zh.webp" />
                 <span class="enlarge"
                   ><svg class="i" aria-hidden="true"><use href="#i-zoom" /></svg></span
               ></a>
             </div>
             <figcaption>
-              <span lang="zh-CN">轻应用示例 · 缓存命中率从 86% 降至 42% · 点击放大</span
-              ><span lang="en">Sample data · Cache hits fell from 86% to 42% · Select to enlarge</span>
+              <span lang="zh-CN">桌面版示例 · 缓存命中率从 86% 降至 42% · 点击放大</span
+              ><span lang="en">Desktop example · Cache hits fell from 86% to 42% · Select to enlarge</span>
             </figcaption>
           </figure>
         </div>
@@ -303,18 +300,16 @@
             </h3>
             <p>
               <span lang="zh-CN"
-                >工具反复失败、长时间没有进展，或缓存命中率骤降时，输入框上方会出现提醒。任务继续运行，何时介入由你决定。</span
+                >手动开启监测后，输入框上方会提醒你注意重复的文件操作、长时间没有进展或缓存命中率骤降。任务照常继续。</span
               ><span lang="en"
-                >Get a heads-up above the composer when a command keeps failing, progress stalls or cache hits
-                drop. Your task keeps running until you decide to act.</span
+                >Start monitoring to see repeated file operations, stalls or cache drops above your draft. Your task keeps running.</span
               >
             </p>
             <p>
               <span lang="zh-CN"
-                >八条规则都能单独调节阈值和冷却时间。拖动示例滑块，看看何时会触发缓存预警。</span
+                >七条规则都能调节阈值和冷却时间。拖动滑块，看看何时会触发缓存预警。</span
               ><span lang="en"
-                >Set a threshold and cooldown for each of eight rules. Move the slider to test the default cache
-                alert.</span
+                >Tune thresholds and cooldowns for seven rules. Try the slider to see when a cache warning appears.</span
               >
             </p>
             <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/feature-management.md"
@@ -338,11 +333,9 @@
                 <p id="result" role="status">触发预警，下降 44 个百分点。</p>
                 <small
                   ><span lang="zh-CN"
-                    >假设同一模型在 5 分钟内连续成功两轮，每轮输入均超过 1,000 Token。默认预警阈值为下降 30
-                    个百分点。</span
+                    >同一会话和模型的两次请求相隔不超过 5 分钟，输入各不少于 1,000 Token。默认阈值是下降 30 个百分点。</span
                   ><span lang="en"
-                    >Assume two consecutive successful turns on the same model within five minutes, each over
-                    1,000 input tokens. The default alert fires on a drop of 30 percentage points.</span
+                    >Two requests in the same chat and model within five minutes, each with at least 1,000 input tokens. The default threshold is a 30-point drop.</span
                   ></small
                 >
               </div>
@@ -360,11 +353,9 @@
             </h3>
             <p>
               <span lang="zh-CN"
-                >从 Claude Code、Codex CLI、Kimi Code、Gemini CLI、OpenCode 或 Cursor
-                文本记录中选择消息。检查脱敏结果，再把交接内容追加到草稿。</span
+                >从 Claude Code、Codex CLI、Kimi Code 等 24 种本地来源挑选消息。核对脱敏结果，把工作进度追加到草稿。</span
               ><span lang="en"
-                >Select messages from Claude Code, Codex CLI, Kimi Code, Gemini CLI, OpenCode or Cursor
-                transcripts. Review the redactions before appending a handoff to your draft.</span
+                >Select messages from 24 local sources including Claude Code, Codex CLI and Kimi Code. Review redactions and append the handoff to your draft.</span
               >
             </p>
             <p>
@@ -389,9 +380,9 @@
               >
                 <img
                   loading="lazy"
-                  width="1820"
-                  height="1280"
-                  alt="轻应用会话导入预览，两条消息已勾选，一处凭据已脱敏"
+                  width="2300"
+                  height="1832"
+                  alt="桌面版会话导入预览，两条消息已勾选，一处凭据已脱敏"
                   data-alt="Two messages selected for handoff with one credential redacted"
                   src="./assets/handoff-zh.webp" />
                 <span class="enlarge"
@@ -399,8 +390,8 @@
               ></a>
             </div>
             <figcaption>
-              <span lang="zh-CN">轻应用示例 · 已选两条消息，脱敏一处凭据 · 点击放大</span
-              ><span lang="en">Sample data · Two messages, one redaction · Select to enlarge</span>
+              <span lang="zh-CN">桌面版示例 · 已选两条消息，脱敏一处凭据 · 点击放大</span
+              ><span lang="en">Desktop example · Two messages selected, one credential redacted · Select to enlarge</span>
             </figcaption>
           </figure>
         </div>
@@ -419,8 +410,8 @@
               >
             </p>
             <p>
-              <span lang="zh-CN">有来源的记录可以跳回原会话，也可以把选中内容追加到新草稿。</span
-              ><span lang="en">Return to a linked conversation or append the note to a new draft.</span>
+              <span lang="zh-CN">原会话仍在左栏时可以一键跳回，也可以把选中内容追加到草稿。</span
+              ><span lang="en">Reopen a session while it is in the sidebar or add a saved note to your draft.</span>
             </p>
             <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/support.md"
               ><span lang="zh-CN">查阅文档</span><span lang="en">Read the guide</span
@@ -438,8 +429,8 @@
               >
                 <img
                   loading="lazy"
-                  width="1820"
-                  height="1280"
+                  width="2300"
+                  height="1832"
                   alt="项目记忆中保存的离线地图决策和路线同步需求"
                   data-alt="An offline map decision and a route sync requirement saved in project memory"
                   src="./assets/memory-zh.webp" />
@@ -448,8 +439,8 @@
               ></a>
             </div>
             <figcaption>
-              <span lang="zh-CN">轻应用示例 · 保存地图缓存决策与同步需求 · 点击放大</span
-              ><span lang="en">Sample data · Map cache and sync notes · Select to enlarge</span>
+              <span lang="zh-CN">桌面版示例 · 保存地图缓存决策与同步需求 · 点击放大</span
+              ><span lang="en">Desktop example · A cache decision and a sync requirement · Select to enlarge</span>
             </figcaption>
           </figure>
         </div>
@@ -461,11 +452,9 @@
             </h3>
             <p>
               <span lang="zh-CN"
-                >用双花括号标出每次要替换的部分。在任意项目里输入 /xtools
-                snippets，填好变量，整段提示词就能追加到已有草稿。</span
+                >用双花括号标出每次要替换的部分。在左侧选择 XTools → 提示词，填好变量就能追加到已有草稿。</span
               ><span lang="en"
-                >Wrap the parts that change in double braces. Open /xtools snippets in any project, fill in the
-                values and append the result to your draft.</span
+                >Mark variables with double braces. Choose XTools → Snippets on the left, fill in the values and append the text to your existing draft.</span
               >
             </p>
             <p>
@@ -516,26 +505,24 @@
         <div class="wrap steps">
           <div>
             <h2 id="start-title"><span lang="zh-CN">快速开始</span><span lang="en">Quick start</span></h2>
-            <p>MiniMax Code Desktop 3.1.25+</p>
+            <p>Windows · MiniMax Code Desktop · Node.js 24</p>
             <ol>
               <li>
-                <span lang="zh-CN">复制插件目录链接。</span
-                ><span lang="en">Copy the plugin directory URL.</span>
+                <span lang="zh-CN">安装 Node.js 24，下载并完整解压 ZIP。</span
+                ><span lang="en">Install Node.js 24, download the ZIP and extract all files.</span>
               </li>
               <li>
                 <span lang="zh-CN"
-                  >打开 Desktop，选择「插件 → 创建 → 轻应用 → 从 Git 仓库导入」，粘贴链接。</span
+                  >从系统托盘完全退出 MiniMax Code，双击 <code>Launch.cmd</code>。</span
                 ><span lang="en"
-                  >In Desktop, choose Plugins → Create → Mini App → Import from Git repository. Paste the
-                  URL.</span
+                  >Quit MiniMax Code from the system tray. Double-click <code>Launch.cmd</code>.</span
                 >
               </li>
               <li>
                 <span lang="zh-CN"
-                  >核对作者 Arcueid77 和会话读取权限。启用后，在本地聊天输入 <code>/xtools</code>。</span
+                  >保留启动窗口，点击客户端左侧的 <b>XTools</b>。按 Esc 返回聊天。</span
                 ><span lang="en"
-                  >Verify the author Arcueid77 and the session read permission. Enable the plugin and type
-                  <code>/xtools</code> in a local chat.</span
+                  >Keep the launcher open. Select <b>XTools</b> on the left. Press Esc to return to chat.</span
                 >
               </li>
             </ol>
@@ -544,15 +531,15 @@
             <strong
               ><svg class="i" aria-hidden="true"><use href="#i-box" /></svg
               ><span class="git-title"
-                ><span lang="zh-CN">从 Git 安装</span><span lang="en">Install from Git</span></span
+                ><span lang="zh-CN">Windows 便携版</span><span lang="en">Portable for Windows</span></span
               ><span class="zip-title"
-                ><span lang="zh-CN">手动安装</span><span lang="en">Manual installation</span></span
+                ><span lang="zh-CN">Windows 便携版</span><span lang="en">Portable for Windows</span></span
               ></strong
             >
             <div id="directory">
               <div class="copy">
                 <code id="url"
-                  >https://github.com/Arcueid77/minimax-code-xtools/tree/main/plugins/arcueid77/minimax-code-xtools</code
+                  >https://raw.githubusercontent.com/Arcueid77/minimax-code-xtools/a37a14dee72970257ef29d977f8009e27e7e71bc/packages/minimax-code-xtools-desktop-0.3.0.zip</code
                 >
                 <button id="copy" class="js" type="button">
                   <svg class="i" aria-hidden="true"><use href="#i-copy" /></svg
@@ -563,20 +550,20 @@
             </div>
             <p>
               <svg class="i" aria-hidden="true"><use href="#i-shield" /></svg
-              ><span lang="zh-CN">本地运行，轻应用仅申请会话读取权限。</span
-              ><span lang="en">Runs locally. The Mini App requests read-only session access.</span>
+              ><span lang="zh-CN">使用临时本机调试端口。请仅在可信电脑使用，完全退出客户端即可关闭端口。</span
+              ><span lang="en">Uses a temporary loopback debugging port. Use a trusted computer and fully quit Desktop to close it.</span>
             </p>
             <div class="downloads">
               <a
                 id="zip"
-                href="https://raw.githubusercontent.com/Arcueid77/minimax-code-xtools/429dc3f32445030c98560556b5be4fa739b3c4f5/packages/minimax-code-xtools-0.2.0.zip"
+                href="https://raw.githubusercontent.com/Arcueid77/minimax-code-xtools/a37a14dee72970257ef29d977f8009e27e7e71bc/packages/minimax-code-xtools-desktop-0.3.0.zip"
                 ><svg class="i" aria-hidden="true"><use href="#i-download" /></svg
                 ><span lang="zh-CN">下载 ZIP</span><span lang="en">Download ZIP</span>
-                <span data-version>v0.2.0</span></a
+                <span data-version>v0.3.0</span></a
               >
               <a
                 id="digest"
-                href="https://github.com/Arcueid77/minimax-code-xtools/blob/429dc3f32445030c98560556b5be4fa739b3c4f5/packages/minimax-code-xtools-0.2.0.zip.sha256"
+                href="https://github.com/Arcueid77/minimax-code-xtools/blob/a37a14dee72970257ef29d977f8009e27e7e71bc/packages/minimax-code-xtools-desktop-0.3.0.zip.sha256"
                 >SHA-256</a
               >
             </div>
@@ -606,12 +593,9 @@
             </summary>
             <p>
               <span lang="zh-CN"
-                >面向 MiniMax Code Desktop 3.1.25 及以上的本地聊天，已在 Windows 上用 3.1.29.262
-                的运行环境验证。其他桌面系统与远程会话尚未验证。独立 CLI 0.7.9 不会列出这个插件。</span
+                >适用于默认用户目录安装的 Windows 版 MiniMax Code 和 Node.js 24。已核对 3.1.29.262 的前端资源并通过隔离 Electron 测试。真实客户端界面仍待验收。</span
               ><span lang="en"
-                >Use local chats in MiniMax Code Desktop 3.1.25 or later. The plugin was tested with the Windows
-                3.1.29.262 runtime. Other desktop platforms and remote sessions remain unverified. The
-                standalone 0.7.9 CLI does not list this plugin.</span
+                >Requires the default per-user Windows installation and Node.js 24. Desktop 3.1.29.262 resources were checked and isolated Electron tests passed. Live Desktop interaction is pending.</span
               >
             </p>
           </details>
@@ -623,12 +607,9 @@
             </summary>
             <p>
               <span lang="zh-CN"
-                >诊断默认保留有限的本地用量摘要。保存需求正文和回复正文需要分别开启。轻应用只在你选择会话并启动观察后订阅，离开观察页就会停止。插件不采集遥测，不在后台调用模型。本地记录没有额外加密，分享导出文件前请检查内容。</span
+                >搜索与用量按需读取。主动保存的笔记、提示词和导出文件会留在本机，没有额外加密。工具箱不采集遥测，不在后台调用模型。分享前请复核脱敏结果。</span
               ><span lang="en"
-                >Diagnostics keeps a limited local usage history by default. Saving prompts and replies requires
-                separate opt-ins. The Mini App observes a chat only after you select it and start recording. It
-                stops when you leave that view. There is no telemetry or background model use. Local records
-                have no extra encryption. Review exports before sharing.</span
+                >Search and usage run on demand. Saved notes, snippets and exports stay local without additional encryption. No telemetry or background model calls. Check redactions before sharing.</span
               >
             </p>
           </details>
@@ -640,13 +621,9 @@
             </summary>
             <p>
               <span lang="zh-CN"
-                >轻应用通过官方接口按需列出最近最多 50
-                个可见用户会话，可读取最近回复，无法补录错过的轮次。原生面板与轻应用独立存储。可以把原生面板导出的单页
-                JSON 手动导入轻应用，也可以导入自己的文本或 Markdown。</span
+                >诊断只读取当前和左栏已加载的本机会话，最多 100 个。最近写入的数据可能尚未进入快照。侧栏收起、历史未加载或客户端升级也可能影响结果。</span
               ><span lang="en"
-                >The Mini App can request up to 50 recent visible chats and the latest reply. It cannot replay
-                missed turns. The native pane and Mini App keep separate records. Import a page of JSON from the
-                pane or review your own text and Markdown files.</span
+                >Diagnostics covers up to 100 current and loaded sidebar sessions. Recent writes can lag. A collapsed sidebar, unloaded history or Desktop updates may limit results.</span
               >
             </p>
           </details>
@@ -674,13 +651,9 @@
             </summary>
             <p>
               <span lang="zh-CN"
-                >通过 Desktop 导入的插件在插件页管理。更新前请再次核对版本与权限。如果手动安装过 ZIP，请先退出
-                Desktop，把旧插件目录移出 plugins
-                并备份。需要删除历史时，请先在原生面板与轻应用中分别清除。</span
+                >完全退出 Desktop。更新时将新版本解压到新目录，卸载时移除便携目录。原快捷方式保持不变，个人数据单独保留。旧版插件可在插件页另行停用。</span
               ><span lang="en"
-                >Manage Git imports in Desktop’s Plugins page. Check the version and permissions again when
-                updating. For a manual ZIP install, quit Desktop and move the old plugin folder outside plugins
-                as a backup. To erase history, clear it separately in the pane and Mini App first.</span
+                >Quit Desktop fully. Extract an update into a new folder or remove the portable folder to uninstall. The original shortcut and local data are preserved. Disable any previous plugin separately.</span
               >
             </p>
           </details>

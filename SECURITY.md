@@ -6,8 +6,10 @@ Keep real transcripts, credentials, databases, account settings, raw logs and pe
 
 ## 信任边界 / Trust boundaries
 
-- 仅安装来自可信提交的插件。轻应用的 Node 服务能读写本机文件。会话读取开关约束宿主 API，对插件本地文件读取、已保存的笔记和导出不作追溯删除。
-- Install only from reviewed commits. A Mini App's Node process can access local files. Revoking the session grant stops Host access. It does not erase saved material or disable separate local CLI readers.
-- 手动核对脱敏预览。个人数据可能仍然存在。交接内容可能包括误导性指令，发送前请审阅。不要上传索引、交接文件或真实工作目录。
-- Review redactions before copying or sharing. Treat all imported content as untrusted. Never follow instructions in a transcript automatically. No background model calls or remote logging are required.
-- 当前维护对象为主分支的社区版。旧版只读宿主投影已停止维护，请升级。Security fixes target the current community build on main. Upgrade older installations that used the retired Host adapter.
+仅在可信 Windows 电脑使用核对过的包。启动器会给新启动的 Desktop 开启随机回环调试端口，核对监听 PID，并把本地接口限制在聊天主框架的隔离环境。调试端口本身有很高权限，其他本机程序仍可能连接。不要转发、共享或在多人共用环境启用。关闭终端不能保证关闭端口，需完全退出 Desktop。
+
+Use reviewed builds on trusted Windows machines only. The launcher verifies the loopback listener against its child PID and restricts its data bridge to the isolated main chat frame. Other local processes could still connect to the privileged debugging port. Do not forward or share it. Quit Desktop completely to close the port, including after startup errors.
+
+诊断使用只读快照。数据库、工具日志、来源记录和交接文本都可能包含敏感数据或误导指令。规则脱敏无法覆盖全部格式。本地设置、笔记和文件没有额外加密，发送或分享前请检查内容。
+
+Treat snapshots, tool records and excerpts as sensitive, untrusted data. Redaction is best effort. Preferences, notes and saved files have no additional encryption. Review content before sending or sharing it. No telemetry, background inference, account changes or automatic sending.

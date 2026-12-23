@@ -1,36 +1,24 @@
-# 兼容性、隐私与问题排查 / Support
+# 支持范围 / Support
 
-面向 MiniMax Code Desktop 本地聊天。首版验证平台是 Windows。宿主内置 Node 需要 `node:sqlite` 才能访问 OpenCode 与本地索引。源码开发使用 Node.js 24。远程会话、云端聊天、自定义 CLI 路径和其他操作系统的桌面界面未验收。
+## 找不到入口
 
-The supported surface is a local Desktop chat. Windows was used for host checks. OpenCode and the local index require `node:sqlite` in the host runtime. Development uses Node 24. Remote chats, cloud sessions, custom CLI locations and other Desktop operating systems remain unverified.
+- 确认通过 **Launch.cmd** 打开，并留着启动窗口。若提示已有实例，保存工作并从托盘退出后重试。旧插件页没有桌面版入口。
+- 进入聊天主窗口，展开左栏或查找 X 图标。Ctrl + Alt + X 仅在识别到导航区域后生效。登录页、外部网页、迷你聊天窗口不挂载。
+- 若新版客户端结构改变，退出后用原快捷方式启动。反馈版本号、系统、复现步骤和模拟数据即可。请勿附调试端点、真实路径、源码或对话。
 
-独立 CLI 0.7.9 不会列出采用 `permissions.session` 的插件。本项目面向 Desktop。Standalone CLI 0.7.9 omits packages using this modern grant. Use Desktop.
+## 数据范围
 
-## 来源 / Sources
+- 快照读取本机 runtime-state.sqlite 当前主文件，跳过 WAL。只接受已加载的会话。诊断一次最多 100 个，明细限最近 1,000 条请求，每页 20 条，消息每页 12 条。程序不会扫描其他账号目录。快照变化、缺少字段或版本不匹配可能导致请求失败。
+- Token 总数为未缓存输入、缓存读取、缓存写入与输出的合计。命中率按缓存读取占总输入计算。TPS 仅基于实际解码耗时。没有直接 TTFT 时，只有请求和解码时间均可靠才显示差值估算。整轮时间是接收到完成的间隔。没有用整轮时间估算生成速度。
+- Agent 树上限 150 个会话，读取最近 300 条文件工具日志、500 条请求和 200 条轮次记录。仅在不同会话对相同文件的有效写入时间重叠时提醒。尚无完整工具事件、可靠命令失败关联或停止重试权限。
+- 消息搜索针对本机 user 与 assistant 的可读正文和代码。不会重建历史或扫描全部终端日志。跨会话多选导出为一份脱敏 Markdown，最多 100 条且受桥接大小限制，过大时分批。脱敏 JSON 仅包括请求页指标和替代标识。
+- 交接支持 24 个来源，名单见 [sourceNames](../src/core/sources.ts)。Cursor 仅支持本机文本记录。各来源格式均以合成样本测试，实际安装路径、版本与数据可用性会影响结果。短摘录追加到草稿，超过 6,000 字符写入本地 Markdown 并给出路径。追加失败请核对原草稿后再复制。
+- 个人提示词 JSON 最多 100 项，合计不超过 9,600 字符。标签与备注可搜索。本地路径不应出现在公开报告中。
 
-| CLI | 固定相对目录及格式 / Paths relative to home | 边界 / Limits |
-|---|---|---|
-| Claude Code | `.claude/projects/*/*.jsonl` | 用户和助手文本，忽略旁支、工具结果和思考块。Visible user and assistant text only. |
-| Codex CLI | `.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`、`.codex/archived_sessions/` | `response_item.message`，避免事件镜像重复。No duplicate event stream. |
-| Kimi Code | `.kimi-code/sessions/*/*/agents/main/wire.jsonl`、`.kimi/sessions/*/*/context.jsonl` | 支持追加消息。检测到切支时拒绝混合历史。Switched branches are rejected. |
-| Gemini CLI | `.gemini/tmp/*/chats/session-*.json`、同名 JSONL | 支持 messages 数组和简单消息行。回退或补丁日志不导入。No patched or rewound logs. |
-| OpenCode | `.local/share/opencode/opencode.db` | 只读 SQLite，兼容 session_message/session_part 和 message/part。无旧版散文件支持。Database only. |
-| Cursor | `.cursor/projects/*/agent-transcripts/` 下的 JSONL 或 TXT | 兼容一级子目录。仅处理可读文本，实验性。No private editor database access. |
+## English
 
-- 只有主动选择来源才建立索引。每来源最多 3,000 个候选，目录遍历设预算，列表每页 20 项。重新读取时复用未变文件的项目摘要。项目字段来自受限文件头或本地目录标识。部分来源只提供项目哈希。列表按标题、ID 或项目查找，选择会话后再搜索正文。
-- 预览保留最近 2,500 条或约 150 万字符以内的正文，最多缓存 3 个会话。单行或单对象超过 200 万字符会跳过。单条预览超过 32,000 字符会截断。每次最多选择 250 条。文件变化后应刷新并重新选择。不同 CLI 的隐藏指令、二进制附件、工具状态和思考过程不会原样迁移。
-- 索引拒绝符号链接、目录联接和多硬链接文件。来源使用只读句柄并检查文件身份。凭据、私钥、Bearer、部分家庭目录等通过模式处理。无法识别所有密钥、跨消息分割的凭据或业务机密。交接前务必人工复核。导出的 JSON 和 Markdown 不会自动删除。
-- On-demand catalogs keep up to 3,000 candidates per source with bounded traversal and 20 results per page. Search titles or project identifiers first, then search the selected transcript. Preview keeps at most 2,500 messages or roughly 1.5 million characters, with three cached sessions. Very large records may be dropped or clipped. A handoff accepts up to 250 selections. Refresh after changes. Links and multi-linked files are rejected. Pattern redaction cannot guarantee that all secrets are removed. Review the result before sharing. Generated files persist locally.
+Use Launch.cmd after quitting all existing Desktop instances. Look for XTools or its X icon inside the main chat sidebar. If the host changes, use the original shortcut. Report versions and synthetic reproduction steps only.
 
-## 排查 / Troubleshooting
+Diagnostics covers up to 100 current and loaded local sessions, with the latest 1,000 requests, 20 per page and 12 messages per page. Snapshots exclude WAL data. Missing values show a dash. Cache hits use cache reads divided by total input. TPS uses decode duration only. An estimated TTFT uses request duration minus decode duration where both are reliable. Turn time measures acceptance to completion.
 
-| 现象 / Symptom | 检查 / Check |
-|---|---|
-| 没有入口 / Missing controls | 检查目录是否多套一层、隐藏清单是否在、客户端版本与插件开关。重新进入本地聊天。Check nesting, hidden manifest, Desktop version and enabled state. Reopen the chat. |
-| 读不到历史 / History unavailable | 检查插件的会话读取开关，试「最近回复」。只有观察期间完成的轮次才会保存。Check session permission, try Last reply and start recording for future turns. |
-| 统计有空值 / Missing measurements | 轻应用的会话订阅没有 Token 和解码时长。可手动导入原生面板的用量摘要。Session observation has no token or decode counters. Import native turn summaries for usage. |
-| 追加失败 / Append unconfirmed | 先检查输入框，再决定是否重试。确认处于本地可写聊天。Check the actual composer before retrying in a writable local chat. |
-| 片段无法保存 / Snippet limit | 单条正文最多 6,000 字符，库最多 100 条且 JSON 不超过 9,600 个 UTF-16 码元。JSON 在面板复制或粘贴，重复 ID 整批拒绝。Up to 100 items within 9,600 serialized units, 6,000 per body. Duplicate IDs reject the import. |
-| 停止采集 / Disable | 分别打开两处安全模式，或直接停用插件。Enable safe mode on both surfaces or disable the plugin. |
-
-反馈问题请只附版本、来源、失败步骤和先行检查过的诊断数据。不要上传原始对话、数据库、账号配置、私人路径或令牌。Report versions, source, reproduction steps and reviewed diagnostics. Never post transcripts, databases, credentials or private paths.
+Agent trees cover up to 150 sessions, 300 file tool records, 500 recent requests and 200 turn records. Overlap alerts compare intervals for the same file across different sessions. Terminal-wide search, command failure pairing and task controls are unavailable. Search targets readable user and assistant text including code. Export at most 100 selected messages per batch within the bridge size limit. Long handoffs become Markdown files above 6,000 characters. The 24 adapters use synthetic test data. Real client formats may differ.
