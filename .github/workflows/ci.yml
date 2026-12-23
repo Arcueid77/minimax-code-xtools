@@ -34,7 +34,12 @@ jobs:
           repository: MiniMax-AI/MiniMax-Code-MiniApps
           ref: be2b02ee98e2e41827b3174e62f548a853fd74e4
           path: .local/miniapps
-          sparse-checkout: scripts
           persist-credentials: false
-      - if: runner.os == 'Linux'
-        run: npm run check:community
+      - name: Check the plugin in a full MiniApps repository
+        if: runner.os == 'Linux'
+        run: |
+          npm run check:community
+          mkdir -p .local/miniapps/plugins/arcueid77
+          test ! -e .local/miniapps/plugins/arcueid77/minimax-code-xtools
+          cp -R plugins/arcueid77/minimax-code-xtools .local/miniapps/plugins/arcueid77/
+          npm --prefix .local/miniapps run check
