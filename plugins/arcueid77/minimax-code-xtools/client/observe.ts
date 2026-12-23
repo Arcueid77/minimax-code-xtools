@@ -57,6 +57,7 @@ export function observation(id: string, refresh: () => Promise<void>) {
         rest = lines.pop()!;
         for (const line of lines) {
           const row = JSON.parse(line);
+          if (row.problem) throw Error("unavailable");
           if (typeof row.saved === "number") {
             indicator.textContent =
               t("订阅中 · 新增 ", "Subscribed · saved ") + row.saved;

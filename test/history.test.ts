@@ -207,6 +207,7 @@ test("per-chat observation filters foreign and missed starts, drops deltas, hono
     onEvent({ ...e, type: "turn.finished", text: "missed" });
     onEvent({ ...e, type: "turn.started", model: { modelId: "m" } });
     onEvent({ ...e, type: "text.delta", text: "private delta" });
+    onEvent({ ...e, type: "message.committed", text: "intermediate reply" });
     onEvent({ ...e, type: "tool.finished", ok: false });
     onEvent({
       ...e,

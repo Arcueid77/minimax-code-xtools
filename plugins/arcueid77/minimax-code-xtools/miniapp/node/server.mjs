@@ -595,8 +595,6 @@ async function follow(api, id, index, usage, text, signal, progress) {
       turn.tools++;
       if (e.ok === false) turn.failed++;
     }
-    if (e.type === "message.committed" && text && e.text)
-      turn.answer = short(redact(e.text).text, 31999);
     if (e.type !== "turn.finished") return;
     turns.delete(e.turnId);
     const rows = [];
@@ -610,7 +608,7 @@ async function follow(api, id, index, usage, text, signal, progress) {
         tools: turn.tools,
         failed: turn.failed
       });
-    const answer = text ? e.text ? short(redact(e.text).text, 31999) : e.status === "finished" ? turn.answer : void 0 : void 0;
+    const answer = text && e.text ? short(redact(e.text).text, 31999) : void 0;
     if (answer)
       rows.push({
         ...common,
@@ -1244,6 +1242,8 @@ async function start(context) {
       res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(result));
     } catch (err) {
       if (res.headersSent) {
+        if (!res.destroyed)
+          res.write(JSON.stringify({ problem: "unavailable" }) + "\n");
         res.end();
         return;
       }

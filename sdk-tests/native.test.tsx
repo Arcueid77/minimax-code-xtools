@@ -91,3 +91,32 @@ test("replays turn, child roster and threshold UI", async () => {
   expect(find(site, { type: "Switch" })).toBeDefined();
   expect(site.diagnostics).toEqual([]);
 });
+test("diagnostics exposes separate history views and opt-in controls", async () => {
+  const site = await mount({
+    register,
+    site: "pane",
+    id: "minimax-code-xtools",
+  });
+  await runCommand(site, "xtools", "diagnostics");
+  const zh = !!find(site, { label: "跨会话历史" });
+  await press(site, { label: zh ? "跨会话历史" : "Across sessions" }, true);
+  await press(site, { label: zh ? "我的需求" : "My prompts" }, true);
+  expect(
+    find(site, { label: zh ? "项目或需求" : "Project or prompt" }),
+  ).toBeDefined();
+  await runCommand(site, "xtools", "settings");
+  await press(
+    site,
+    {
+      label: zh
+        ? "保存我的需求正文（自动脱敏）"
+        : "Save my prompt text (redacted)",
+    },
+    true,
+  );
+  await press(site, { label: zh ? "清除需求正文" : "Erase prompts" });
+  await press(site, {
+    label: zh ? "确认清除 · 清除需求正文" : "Confirm · Erase prompts",
+  });
+  expect(site.diagnostics).toEqual([]);
+});

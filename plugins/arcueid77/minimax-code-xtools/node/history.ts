@@ -79,7 +79,7 @@ export async function follow(
   const stop = AbortSignal.any([signal, failed.signal]);
   const turns = new Map<
     string,
-    { model?: string; tools: number; failed: number; answer?: string }
+    { model?: string; tools: number; failed: number }
   >();
   const hash = (s: string) => createHash("sha256").update(s).digest("hex");
   const session = hash(id).slice(0, 16);
@@ -102,8 +102,6 @@ export async function follow(
       turn.tools++;
       if (e.ok === false) turn.failed++;
     }
-    if (e.type === "message.committed" && text && e.text)
-      turn.answer = short(redact(e.text).text, 31999);
     if (e.type !== "turn.finished") return;
     turns.delete(e.turnId);
     const rows: Transfer[] = [];
@@ -125,13 +123,8 @@ export async function follow(
         failed: turn.failed,
       });
     // A committed intermediate message is not necessarily the final answer.
-    const answer = text
-      ? e.text
-        ? short(redact(e.text).text, 31999)
-        : e.status === "finished"
-          ? turn.answer
-          : undefined
-      : undefined;
+    const answer =
+      text && e.text ? short(redact(e.text).text, 31999) : undefined;
     if (answer)
       rows.push({
         ...common,

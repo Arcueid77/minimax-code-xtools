@@ -235,6 +235,8 @@ export async function start(context: Host) {
         .end(JSON.stringify(result));
     } catch (err) {
       if (res.headersSent) {
+        if (!res.destroyed)
+          res.write(JSON.stringify({ problem: "unavailable" }) + "\n");
         res.end();
         return;
       }

@@ -43,7 +43,7 @@ const features: Feature[] = ["diagnostics", "import", "memory"];
 for (const id of features)
   manager.register({
     id,
-    supported: () => true,
+    supported: () => typeof fetch === "function",
     start() {
       return () => {
         if (page === id) cancel();

@@ -216,3 +216,75 @@ test("narrow and high contrast rules, semantic focus, wrap and no remote content
   assert.match(css, /overflow-wrap:\s*anywhere/);
   assert.doesNotMatch(css, /url\(/);
 });
+test("HTTP subscription is tied to its connected page, stops and releases the database", async (t) => {
+  const { context, teardown } = await setup(t);
+  let ended = false;
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+  context.listen.port = (probe.address() as AddressInfo).port;
+  await new Promise<void>((resolve) => probe.close(() => resolve()));
+  context.session.get = async (sessionId) => ({
+    sessionId,
+    workspaceDir: "/workspace/demo",
+    updatedAtMs: 1,
+    status: "running",
+  });
+  context.session.observe = async ({ sessionId }, { signal, onEvent }) => {
+    const event = { sessionId, turnId: "alpha" };
+    onEvent({
+      ...event,
+      type: "turn.started",
+      model: { modelId: "public-demo" },
+    });
+    onEvent({
+      ...event,
+      type: "turn.finished",
+      status: "finished",
+      text: "not retained",
+    });
+    await new Promise<void>((resolve) =>
+      signal.addEventListener(
+        "abort",
+        () => {
+          ended = true;
+          resolve();
+        },
+        { once: true },
+      ),
+    );
+  };
+  const handle = await start(context);
+  const controller = new AbortController();
+  try {
+    const request = (op: string, params: object, signal?: AbortSignal) =>
+      fetch("http://127.0.0.1:" + context.listen.port + "/api/" + op, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-xtools": "1" },
+        body: JSON.stringify(params),
+        signal,
+      });
+    const response = await request(
+      "watch",
+      { id: "demo", usage: true },
+      controller.signal,
+    );
+    assert.equal(response.status, 200);
+    const reader = response.body!.getReader();
+    let data = "";
+    while (!data.includes('"saved":1')) {
+      const chunk = await reader.read();
+      assert(!chunk.done);
+      data += new TextDecoder().decode(chunk.value);
+    }
+    assert.doesNotMatch(data, /not retained|demo/);
+    controller.abort();
+    for (let i = 0; i < 100 && !ended; i++) await delay(10);
+    assert(ended);
+    const page = await (await request("history", { id: "demo" })).json();
+    assert.equal(page.total, 1);
+    assert.doesNotMatch(JSON.stringify(page), /not retained/);
+  } finally {
+    controller.abort();
+    await handle.dispose();
+  }
+});

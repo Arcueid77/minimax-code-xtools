@@ -658,6 +658,7 @@ function observation(id, refresh) {
         rest = lines.pop();
         for (const line2 of lines) {
           const row = JSON.parse(line2);
+          if (row.problem) throw Error("unavailable");
           if (typeof row.saved === "number") {
             indicator.textContent = t("\u8BA2\u9605\u4E2D \xB7 \u65B0\u589E ", "Subscribed \xB7 saved ") + row.saved;
           }
@@ -1087,7 +1088,7 @@ var features = ["diagnostics", "import", "memory"];
 for (const id of features)
   manager.register({
     id,
-    supported: () => true,
+    supported: () => typeof fetch === "function",
     start() {
       return () => {
         if (page === id) cancel();
