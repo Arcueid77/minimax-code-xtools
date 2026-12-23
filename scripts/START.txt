@@ -1,0 +1,6 @@
+MiniMax Code XTools · Windows
+安装 Node.js 24 LTS，完全退出 MiniMax Code（包括托盘）。解压全部文件，双击 Launch.cmd，保留启动窗口。在客户端左侧打开 XTools。仅适用于默认用户目录下的 Windows 桌面端。
+本工具使用临时回环调试端口，其他本地进程可能访问调试接口。请仅在可信电脑使用。完全退出客户端后端口关闭。原快捷方式仍可正常使用。退出后移除解压目录即可卸载，个人数据保留在 ~/.minimax-code-xtools/desktop。
+Install Node.js 24 LTS and quit MiniMax Code, including the tray. Extract all files and double-click Launch.cmd. Keep the terminal open and select XTools on the left. Requires the default per-user Windows installation.
+The temporary loopback debugging port can be accessed by other local processes. Use only on trusted computers. Fully quit Desktop to close the port. Launch normally for an unmodified session. To uninstall, remove the extracted folder after exiting. Local data stays under ~/.minimax-code-xtools/desktop.
+https://github.com/Arcueid77/minimax-code-xtools

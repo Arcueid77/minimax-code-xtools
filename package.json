@@ -1,6 +1,6 @@
 {
   "name": "minimax-code-xtools",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Local tools for MiniMax Code Desktop",
   "type": "module",
@@ -11,14 +11,13 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --import tsx --test test/*.test.ts",
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/desktop.mjs",
     "verify": "npm run check && npm test && npm run build && npm run test:package",
-    "check:sdk": "node scripts/sdk-check.mjs",
-    "package:stage": "npm run build && node scripts/delivery.mjs stage",
-    "package:check": "node scripts/delivery.mjs",
-    "test:package": "node --test test/package.test.mjs",
-    "plugin": "node scripts/manage.mjs",
-    "check:community": "node scripts/community.mjs"
+    "test:package": "node --test test/desktop-package.test.mjs",
+    "package:stage": "node scripts/desktop.mjs stage",
+    "package:check": "node scripts/desktop.mjs check",
+    "test:electron": "node --import tsx scripts/electron-smoke.mjs",
+    "legacy:uninstall": "node scripts/manage.mjs uninstall"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
