@@ -57,8 +57,10 @@
       } catch {}
       const startLanguage = valid(requested) ? requested : valid(saved) ? saved : fromBrowser();
       document.documentElement.lang = startLanguage === "zh" ? "zh-CN" : "en";
+      // Reserve the enhanced navigation and first panel before the deferred script arrives.
+      document.documentElement.classList.add("ready", "pending");
     </script>
-    <script src="./site.js" defer></script>
+    <script src="./site.js" defer onerror="document.documentElement.classList.remove('ready','pending')"></script>
   </head>
   <body id="top">
     <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">

@@ -45,6 +45,13 @@ function fillSample() {
 on(hit, "input", updateSample);
 on(folder, "input", fillSample);
 
+function loadPanelImage(panel) {
+  const shot = panel.querySelector("[data-image]");
+  if (!shot) return;
+  const image = shot.querySelector("img");
+  if (image.src !== shot.href) image.src = shot.href;
+}
+
 function applyLanguage(next) {
   language = next;
   root.lang = local("zh-CN", "en");
@@ -61,9 +68,8 @@ function applyLanguage(next) {
   }
   for (const el of all("[data-image]")) {
     el.href = "./assets/" + el.dataset.image + "-" + language + ".webp";
-    const img = el.querySelector("img");
-    if (img.src !== el.href) img.src = el.href;
   }
+  loadPanelImage(one(".feature:not([hidden])"));
   for (const link of all("[data-guide]"))
     link.href = repository + "/blob/main/" + local("README.md", "README.en.md");
   for (const el of all("[data-lang]")) el.setAttribute("aria-pressed", String(el.dataset.lang === mode));
@@ -148,6 +154,7 @@ function activate(active, user = false) {
   for (const tab of tabs) {
     const selected = tab === active,
       panel = one(tab.hash);
+    if (selected && !root.classList.contains("pending")) loadPanelImage(panel);
     tab.tabIndex = selected ? 0 : -1;
     tab.setAttribute("aria-selected", String(selected));
     panel.hidden = !selected;
@@ -187,7 +194,7 @@ function fromHash(initial = false) {
 on(window, "hashchange", () => fromHash());
 fromHash(true);
 applyLanguage(startLanguage);
-root.classList.add("ready");
+root.classList.remove("pending");
 
 // Preserve native dialog semantics, focus restoration and touch scrolling.
 const dialog = one("dialog"),

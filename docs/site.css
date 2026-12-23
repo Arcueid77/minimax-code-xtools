@@ -443,6 +443,14 @@ h2 {
   width: 21px;
   height: 21px;
 }
+/* Keep the same first-paint geometry while the language-specific screenshot is chosen. */
+.pending .feature:not(#history),
+.pending .shot img {
+  display: none;
+}
+.pending .shot {
+  aspect-ratio: 1820 / 1524;
+}
 .feature {
   display: grid;
   align-items: center;
