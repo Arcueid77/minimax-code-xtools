@@ -1,6 +1,6 @@
 # 后续版本 / Roadmap
 
-以下是 v0.1.0 回归后的评估。建议下版先做第 5、9 项，保留纯本地、手动触发的默认行为。其余能力均未开启。These are proposals after the v0.1.0 regression run. Prioritize items 5 and 9, with local, explicit actions by default.
+v0.2.0 完成本地历史索引和主动导入。下版优先评估草稿检查和已选记录的 Markdown 批量导出。只有公开接口能提供的内容才计入统计。Version 0.2.0 adds an independent index and explicit imports. Prioritize draft checks and batch export of selected entries next.
 
 | # | 方向 / Area | 建议与边界 / Decision and boundary |
 |---|---|---|
@@ -12,7 +12,7 @@
 | 6 | WebDAV | 暂缓。将来仅允许非敏感设置白名单，单独授权和密钥保管，不同步内容。Defer until isolated credentials and an opt-in allowlist exist. |
 | 7 | 通知与 Webhook / Notifications | 优先用[宿主通知权限](https://code.minimax.cn/docs/miniapp/reference/manifest)。外发另行授权，仅允许汇总字段。Prefer host notifications. Never send webhooks by default. |
 | 8 | 多项目写入冲突 / Cross-project writes | 先验证工作树与路径别名，再做跨会话相关性分析。禁止锁文件或干预任务。Validate worktree identity first. No file locking or task control. |
-| 9 | 本地索引 / Local index | 下版候选。在插件数据目录保存可重建的数值索引，按修改水位增量更新，提供清除入口。Rebuildable, disposable numeric index in plugin storage only. |
+| 9 | 本地索引 / Local index | 已完成。原生扩展分组记录轮次，轻应用增量写入自有 SQLite，正文和统计独立清除。Shipped with separate native storage and an incremental Mini App database. |
 | 10 | 跨设备统计 / Aggregate metrics | 暂缓。需要明确设备授权、去重、保留期和删除协议。Ship only after opt-in, deduplication, retention and deletion policies are defined. |
 
 所有版本都不通过修改客户端、抓取账号凭据或替用户授权来获取能力。No client patching, credential scraping or implicit authorization.

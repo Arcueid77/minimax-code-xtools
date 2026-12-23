@@ -1,46 +1,51 @@
 # MiniMax Code XTools
 
-[简体中文](README.md) · [Installation](docs/installation.md) · [Feature controls](docs/feature-management.md) · [Support and privacy](docs/support.md)
+[简体中文](README.md) · [Installation](docs/installation.md) · [Privacy and support](docs/support.md) · [Verification](docs/acceptance.md)
 
-An independent community toolbox for MiniMax Code Desktop. Catch unusual usage, inspect failing tools and follow parallel tasks while you work. Review individual requests afterwards, save project decisions and bring selected messages from another CLI into your draft.
+Independent open-source tools for local chats in MiniMax Code Desktop. Follow expensive turns, diagnose repeated failures and inspect concurrent agents without leaving the composer. Use the Mini App to keep project decisions or bring selected messages from another coding CLI into a draft.
 
-**v0.1.0 · MIT · Local only.** Target Desktop 3.1.25 or newer. No administrator access, debug port, telemetry or model calls. XTools never submits a draft or interrupts a task.
+**v0.2.0 · MIT · Desktop 3.1.25 or newer.** Local only. No telemetry, administrator privileges, debugging port, paid calls or extra services. Nothing is sent automatically. Tasks are never interrupted.
 
-## Install
+## Install from Git
 
-1. Download the [plugin ZIP](packages/minimax-code-xtools-0.1.0.zip) and [SHA-256 checksum](packages/minimax-code-xtools-0.1.0.zip.sha256) using **Download raw file** on GitHub.
-2. Extract the archive. Copy its `minimax-code-xtools` folder into the Desktop data directory under `plugins`, usually `%USERPROFILE%\.minimax\plugins\` on Windows. Follow the [upgrade instructions](docs/installation.md) if it already exists.
-3. Check for `plugins\minimax-code-xtools\.minimax-plugin\plugin.json`. Reopen Desktop, check the plugin is enabled and open a local chat. Grant read access to sessions if you want the history view.
+Open Plugins in Desktop, choose **Create → Mini App → Import from Git repository**, then paste this exact directory URL.
 
-Use the packaged folder. The repository root is a development project. To uninstall, disable XTools, quit Desktop and move just that folder outside `plugins`.
+```text
+https://github.com/Arcueid77/minimax-code-xtools/tree/main/plugins/arcueid77/minimax-code-xtools
+```
+
+Review the author Arcueid77, plugin ID `minimax-code-xtools`, version and session read permission. Import and enable. Look above the composer in a local chat or type `/xtools`. This project distributes its own package. No official marketplace submission has been made.
+
+You can also use **Download raw file** for the [ZIP](packages/minimax-code-xtools-0.2.0.zip) and its [SHA-256 checksum](packages/minimax-code-xtools-0.2.0.zip.sha256). Verify, exit Desktop and extract into `~/.minimax/plugins/` with the hidden manifest intact. For an existing installation, [back it up first](docs/installation.md). To remove, disable, exit Desktop and move this folder out of plugins. Standalone CLI 0.7.9 does not list this Desktop package with its modern permission declaration.
 
 ## Try it
 
-| Task | Entry point |
+| Goal | Entry |
 |---|---|
-| Investigate a slowdown | Select **XTools → Diagnostics** above the composer. Expand a turn to inspect tool durations and failure categories. Enable cross-session history for project, model and time filters. |
-| Tune alerts | In **Alerts**, set a threshold and cooldown per rule. Locate the affected turn or mute a warning for 15 minutes. |
-| Follow subtasks | Use `/xtools agents` for reported parentage, status, observed usage, active tools and possible overlapping writes. |
-| Reuse a prompt | Run `/xtools snippets` and save “Review {{folder}} for concurrency risks”. Fill the variable and append. Existing text and references stay in place. |
-| Review requests | Open **MiniMax Code XTools** from the Mini App picker in a local chat. Select **Diagnostics → Load sessions → Requests → Inspect turn**. `—` means unavailable. `≈` indicates an estimate. |
-| Hand off work | In **Handoff**, select a CLI, filter projects, preview and select messages. Check the redactions. Excerpts over 6,000 characters go to a local Markdown file. Only the proposed reference is appended after confirmation. |
-| Record decisions | Bookmark a message, find your own prompts or write a note in **Memory**. Add tags, mark alternatives as tried, abandoned or superseded, track open issues, revisit the source chat or append to the current draft. |
+| Track slow tools or token spikes | **XTools → Diagnostics** above the composer. Expand a turn or enable **Across sessions** to filter by project, model, time and alerts. |
+| Reduce noise | Set each threshold and cooldown under **Alerts**. Mute for 15 minutes or locate a turn. [Eight rules](docs/feature-management.md) |
+| Inspect concurrent work | `/xtools agents` shows observed hierarchy, usage, tools, failures and possible concurrent edits. |
+| Reuse prompts | In `/xtools snippets`, create “Check {{folder}} for race conditions”. Fill the variable and append to a draft. |
+| Find earlier requests | Enable **Save my prompt text** in native Settings. Search future prompts under **Diagnostics → Across sessions → My prompts**. |
+| Follow a conversation | Open **MiniMax Code XTools** in the Mini App picker. In **Diagnostics → Load sessions**, bookmark the last reply or choose **Observe and review**. Recording is explicit and stops when you leave the view. |
+| Import history | Use **Diagnostics → Local history → Import records**. Paste one page exported from the native pane or use JSON, text or Markdown. Preview, select records and confirm text separately. [Format and limits](docs/architecture.md) |
+| Hand off CLI work | In **Handoff**, pick a source and project, preview messages and review redactions. Over 6,000 characters creates a local Markdown file. Confirm before appending. |
+| Save a decision | In **Project memory**, bookmark visible messages or create tagged notes. Track abandoned approaches, superseded decisions and open questions. Return to the original chat when linked. |
 
-The native pane and Mini App have independent feature controls, language overrides, safe modes and resets. The Mini App follows Desktop appearance and language. The extension uses the runtime locale when available because its SDK does not expose the client language.
-
-## Copy this prompt to an installation agent
+## Copy this to an installation agent
 
 ```text
-Install MiniMax Code XTools v0.1.0 for the current user. With authorized GitHub access, download packages/minimax-code-xtools-0.1.0.zip and its .sha256 from the same main commit of Arcueid77/minimax-code-xtools. Verify SHA-256 and inspect the extracted inventory. Install only the minimax-code-xtools directory under the Desktop data directory's plugins folder, normally ~/.minimax/plugins. Reject links, escaping paths and existing destinations. Check the plugin name and version in .minimax-plugin/plugin.json and verify the hooks and miniapp entries. Report the location and removal steps. Leave the application, configuration, databases and other plugins untouched. Never send messages or invoke a model. Report missing access or an existing install before proceeding.
+Install MiniMax Code XTools v0.2.0 for the current user. Resolve main at https://github.com/Arcueid77/minimax-code-xtools to one commit and download packages/minimax-code-xtools-0.2.0.zip and its .sha256 from that commit. Verify the SHA-256, extract into a temporary directory and reject links or escaping paths. Check the hidden manifest ID, version, author Arcueid77, hook and Mini App entries, and session read as the sole grant. Copy only minimax-code-xtools into the user's Desktop data directory under plugins, normally ~/.minimax/plugins. Stop if that plugin already exists. Preserve client files, settings, conversations, other plugins and system permissions. Do not call models or send messages. Report the checks, installation path and removal steps.
 ```
 
-## Data and limits
+## Privacy and limits
 
-- The extension observes turns, tools, measurements and panel events. The on-demand Mini App requests only `session:read` and uses an authenticated host-assigned loopback port.
-- The official session list returns up to 50 visible user chats. Opening requests or messages uses the selected session’s local projection. Compression records, child models and first response timing may be missing. See [architecture](docs/architecture.md).
-- Claude Code, Codex CLI, Kimi Code, Gemini CLI, OpenCode and Cursor transcripts use fixed, read-only locations. See [format coverage](docs/support.md).
-- Review redactions before appending. Notes, snippets, handoffs and exported diagnostics stay on the machine. Keep credentials out of snippets.
+XTools avoids internal MiniMax databases, chat files and account credentials. Host APIs provide up to 50 recent chats and the latest available reply. Missed events cannot be replayed. Tool counts can be partial. Turn elapsed time includes tools. Unavailable values display as a dash. There is no per-request TTFT, TPS or complete compaction history.
+
+Native Diagnostics keeps bounded numeric and tool summaries by default. Saving prompts and recording assistant text are separate opt-ins, both initially off. Each surface has its own settings, safe mode, history and erase controls. Transfer between them is manual. Notes and exports are separate. Stored data has no extra encryption.
+
+Read-only sources include Claude Code, Codex CLI, Kimi Code, Gemini CLI, OpenCode and experimental Cursor text transcripts. Review redactions before sharing. See [paths and retention](docs/support.md).
 
 ## Development
 
-With Node.js 24, run `npm ci`, `npm run verify` and `npm run package:check`. Use `npm run check:sdk` with the host declarations. Read the [feasibility assessment](docs/feasibility.md), [acceptance record](docs/acceptance.md), [roadmap](docs/roadmap.md) and [changelog](CHANGELOG.md).
+Use Node.js 24 with `npm ci`, `npm run verify` and `npm run package:check`. With local Desktop declarations, run `npm run check:sdk`. See [contributing](CONTRIBUTING.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md), [changes](CHANGELOG.md) and [security](SECURITY.md).

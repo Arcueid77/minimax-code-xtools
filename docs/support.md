@@ -1,8 +1,10 @@
 # 兼容性、隐私与问题排查 / Support
 
-面向 MiniMax Code Desktop 本地聊天。首版验证平台是 Windows。宿主内置 Node 需要 `node:sqlite` 才能访问 OpenCode 与历史快照。源码开发使用 Node.js 24。远程会话、云端聊天、自定义 CLI 路径和其他操作系统的桌面界面未验收。
+面向 MiniMax Code Desktop 本地聊天。首版验证平台是 Windows。宿主内置 Node 需要 `node:sqlite` 才能访问 OpenCode 与本地索引。源码开发使用 Node.js 24。远程会话、云端聊天、自定义 CLI 路径和其他操作系统的桌面界面未验收。
 
-The supported surface is a local Desktop chat. Windows was used for host checks. OpenCode and historical projections require `node:sqlite` in the host runtime. Development uses Node 24. Remote chats, cloud sessions, custom CLI locations and other Desktop operating systems remain unverified.
+The supported surface is a local Desktop chat. Windows was used for host checks. OpenCode and the local index require `node:sqlite` in the host runtime. Development uses Node 24. Remote chats, cloud sessions, custom CLI locations and other Desktop operating systems remain unverified.
+
+独立 CLI 0.7.9 不会列出采用 `permissions.session` 的插件。本项目面向 Desktop。Standalone CLI 0.7.9 omits packages using this modern grant. Use Desktop.
 
 ## 来源 / Sources
 
@@ -25,8 +27,8 @@ The supported surface is a local Desktop chat. Windows was used for host checks.
 | 现象 / Symptom | 检查 / Check |
 |---|---|
 | 没有入口 / Missing controls | 检查目录是否多套一层、隐藏清单是否在、客户端版本与插件开关。重新进入本地聊天。Check nesting, hidden manifest, Desktop version and enabled state. Reopen the chat. |
-| 读不到历史 / History unavailable | 检查会话授权和本地工作目录。试「最近回复」。重新打开后再看，SQLite 快照可能落后于实时数据。Check session permissions, try Last reply and allow the snapshot to catch up. |
-| 统计有空值 / Missing measurements | 每会话最多查询最近 1,000 条匹配请求，最多 20 条一页。缺失不会补零。At most 1,000 matching requests per session, 20 per page. Missing metrics remain unavailable. |
+| 读不到历史 / History unavailable | 检查插件的会话读取开关，试「最近回复」。只有观察期间完成的轮次才会保存。Check session permission, try Last reply and start recording for future turns. |
+| 统计有空值 / Missing measurements | 轻应用的会话订阅没有 Token 和解码时长。可手动导入原生面板的用量摘要。Session observation has no token or decode counters. Import native turn summaries for usage. |
 | 追加失败 / Append unconfirmed | 先检查输入框，再决定是否重试。确认处于本地可写聊天。Check the actual composer before retrying in a writable local chat. |
 | 片段无法保存 / Snippet limit | 单条正文最多 6,000 字符，库最多 100 条且 JSON 不超过 9,600 个 UTF-16 码元。JSON 在面板复制或粘贴，重复 ID 整批拒绝。Up to 100 items within 9,600 serialized units, 6,000 per body. Duplicate IDs reject the import. |
 | 停止采集 / Disable | 分别打开两处安全模式，或直接停用插件。Enable safe mode on both surfaces or disable the plugin. |

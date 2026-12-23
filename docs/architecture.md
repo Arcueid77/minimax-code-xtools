@@ -1,39 +1,52 @@
 # 架构 / Architecture
 
-## 两个入口，一个插件 / One package with two entry points
+## 一个包，两个入口 / One package, two surfaces
 
-| 组件 / Component | 职责 / Responsibility |
+| 组件 | 职责 |
 |---|---|
-| `plugin/` | 宿主清单。`hooks/hooks.json` 指向唯一的 `register.tsx`，`package.json#mcode` 声明 Mini App。Host manifests link one TSX module and an on-demand Mini App. |
-| `src/hooks/` | 扩展适配器、语义色、原生控件和双语面板。Static SDK calls, semantic tokens, responsive controls and localized views. |
-| `src/core/` | 功能生命周期、计量、事件归并、预警、历史摘要、片段与脱敏。Pure lifecycle, measurement, alerting, archive, snippets and redaction logic. |
-| `src/node/` | 按需 Node 服务、授权会话投影、本地记忆与来源适配器。Authenticated service, scoped history, local notes and source adapters. |
-| `src/client/` | 轻应用界面。外来文本以 DOM 文本节点呈现。The Mini App uses text nodes for untrusted content. |
-| `scripts/` | 构建、SDK 类型检查、校验、可逆安装。Build, optional host types, inventory checking and reversible deployment. |
+| `plugin/` | 清单、双语目录和包内说明。Manifest templates, catalog and package READMEs. |
+| `src/hooks/` | 静态注册原生事件、状态栏、面板与命令。Native extension adapter, prompt strip, pane and commands. |
+| `src/core/` | 预警、指标、功能开关、记录、片段和脱敏。Policies, measurements, storage partitions, snippets and redaction. |
+| `src/node/` | 按需回环服务、官方会话订阅、插件索引、导入与笔记。On-demand service, scoped observation, private index, local readers and notes. |
+| `src/client/` | 键盘可用的轻应用页面。Keyboard-accessible Mini App using DOM text nodes for untrusted content. |
+| `plugins/arcueid77/minimax-code-xtools/` | 自动生成并核对的可安装目录。Reproducible self-contained Git import folder. |
 
-原生扩展受宿主静态扫描约束。`on` 在注册函数顶层声明，`ctx` 调用写在 Hook 或其回调中。`above-prompt` 提供轻量入口，`pane` 调用 `next()` 保留渲染链。`session.start` 注册 `/xtools` 并探测 `ctx.session.usage()`。`turn.start/complete` 以轮次和 Agent 关联，`tool.call/result` 再按调用 ID 配对，`session.measure` 更新主会话上下文与累计值。`ctx.agent.list()` 补充宿主提供的名字、父级和状态。日志中不保存工具输入和输出。面板用 `ctx.prompt.fill({mode:"append", …})` 追加片段。
+原生层使用 [Extension API](https://code.minimax.cn/docs/extension/api) 和[官方事件](https://code.minimax.cn/docs/extension/events)。`above-prompt` 和 `pane` 提供入口，`next()` 保留其他插件，`ctx.prompt.fill` 仅追加。轮次通过 turnId 与 agentId 关联，工具另按 toolCallId 配对。空闲时释放定时器。重复调用、长时间无进展、并发写同一文件均属于提示，不能识别所有 shell 写入或路径别名。
 
-The extension keeps literal hook registrations and host calls in the SDK adapter. The native pane preserves subsequent renderers. Session, turn, agent and tool identities isolate streams. A new turn for the same agent closes an unfinished predecessor as interrupted. No child model is inferred from the parent. A file warning requires concurrent write-like calls to matching normalized file identifiers. It cannot detect shell writes, aliases or every path spelling.
+The extension uses `ctx.state` for the active session and `ctx.store` for configuration, snippets and bounded history. It combines `turn.start/complete`, `tool.call/result`, `session.measure`, `ctx.session.usage()` and `ctx.agent.list()`. Missing child models are not inferred. Overlap detection compares normalized identifiers for concurrent write-like calls. Idle timers stop when no turn is active.
 
-## 计量 / Measurement
+## 两套记录 / Independent histories
 
-- 扩展的总用量按输入、输出、缓存读与缓存写之和计算。命中率为缓存读除以输入加缓存读写，分母为零或分项缺失时显示不可用。不同提供方口径可能不同，这里不推算费用。阶段内的任务排行只覆盖观测到的轮次。
-- `durationMs` 是整轮或工具实测时长。历史 TPS 用同一助手消息的 `output_tokens × 1000 / decode_duration_ms`。首响应优先用明确的 `ttft_ms`，否则只在请求耗时与解码时长同时存在且一致时显示二者差值，并标 `≈`。不拿整轮时长代替解码时长。解码为零或计时明显冲突时拒绝计算。
-- 上下文下降不推断为压缩。只显示带显式标记的压缩开始、完成或失败。每页脱敏 JSON 只含请求时间、模型与轮次的短标识、数值和预警分类。短标识用于关联，不能保证匿名。
-- Input, output, cache read and cache write are separate counters. The hit-rate denominator is input plus both cache fields. Missing parts remain unknown. Turn and tool elapsed times are measured independently. TPS uses the same assistant message's output and decode duration. A measured TTFT takes precedence over an estimated request-minus-decode difference. Inconsistent timing and missing samples stay unavailable. Explicit compression markers are required. Diagnostic exports contain no chat text. Review even pseudonymous identifiers before sharing.
+- 原生面板按会话短标识分入 12 组，一次事件只更新一组。每组最多 100 条用量摘要和 100 条需求，分别受 56,000 和 48,000 个序列化字符限制，可能提前淘汰。每条摘要最多包含最近 8 个工具及错误分类。并发写同组可能丢失更新。主会话需求正文需独立开启，截取脱敏后的前 4,096 字，不保存附件。缺失的事件无法补录。
+- 轻应用只有 [session 读取权限](https://code.minimax.cn/docs/miniapp/reference/agent-api)。按需列出最近最多 50 个可见用户会话，`session.get` 核对目标和最新回复。点击记录后仅订阅这个会话的 `session.observe`，连接断开或离开页面时取消。同一会话最多一个订阅，所有窗口共用最多四个。每个完整轮次按勾选项写入状态、模型、已观察到的工具次数或最终回复。工具进度可能被宿主合并或丢弃。错过开始事件时不建立伪造记录。
+- 轻应用读取已观察的记录前再次核对会话权限。用户主动导入的独立记录无需会话授权。两者均在 `context.dataDir/history-v1.sqlite` 内，受 10,000 条总上限及 SQLite 页数限制。按写入顺序淘汰旧记录，按时间分页展示，每页 12 条。旧会话不在官方列表时，可能无法从界面回看其订阅记录。可以在设置清除。
+- 原生扩展与轻应用没有共享私有文件。复制导出页是用户操作。导出的本地交换数据含项目和模型名，导出需求时含脱敏正文。轻应用的「导出本页脱敏统计」输出另一个格式，只包含数值、分类和短标识。短标识不保证匿名。
 
-## 权限与持久化 / Authority and storage
+Native history has 12 partitions per category, up to 100 entries each within character budgets. Concurrent writes in one partition can lose updates. The native pane keeps at most 36 live turns, 20 recent tools per turn and eight in each archived summary. Prompt capture is explicitly opt-in and limited to 4,096 redacted characters. No attachment content is saved.
 
-原生层使用 `ctx.state` 隔离会话，`ctx.store` 保留配置、片段和最近 100 条以内的轮次摘要，达到序列化上限时提前淘汰。每条历史摘要最多保留最后 8 个工具。主会话内存最多保留 36 个轮次、每轮最近 20 个工具，空间紧张时优先裁剪旧工具。多个会话同时写入同一摘要键时可能丢失最近一次更新。
+The Mini App rechecks the selected conversation before showing its observed history. Only turns seen from start through finish are recorded. A per-view stream ends on disconnect, loss of access or navigation. No polling or missed-event replay. The latest 50 chats are discoverable, so older observed records may no longer be reachable through the list. Imported entries remain separately searchable offline. The shared 10,000-entry database keeps the newest insertions subject to its storage limit. The exchange format can include project names and text. Numeric exports exclude message bodies and use pseudonymous identifiers.
 
-The Mini App uses the [compatible session.read spelling](https://code.minimax.cn/docs/miniapp/reference/manifest) for Desktop and standalone CLI readers. The host maps this to `session:read`. No agent execution, tool, connector or navigation-read grant is requested. `context.session.list/get` guard access. The history adapter checks the selected session ID and workspace before querying fixed tables in the local SQLite projection. The snapshot uses a read-only immutable URI, query-only mode and bound values. Uncheckpointed WAL records may be absent. A missing or incompatible projection does not enable broader access.
+## 导入示例 / Import format
 
-轻应用服务只绑定 `context.listen`，鉴权由 [Mini App 宿主](https://code.minimax.cn/docs/miniapp/authors/node-runtime) 提供。浏览器使用同源 API，静态文件采用白名单。功能设置在本地页面存储，记忆写入 `context.dataDir/memory-v1.json`，Markdown 在 `handoffs/`，诊断文件以 `diagnostic-` 开头。无额外 MCP 进程。页面使用 `host.ui.subscribe`、`host.composer.append` 和 `host.navigation.open`。发送仍需用户操作。
+轻应用的「本地历史」接受原生面板生成的 `xtools/1` JSON、单段文本或以下 JSON。手动导入请填项目名，`at` 可省略，单位为毫秒。只接受 user 和 assistant。文件每次最多 120 KB、100 条记录，单段正文最多 32,000 个字符。预览脱敏后勾选条目，保存正文需再勾选一次。每个预览五分钟内可确认一次。导入不写入宿主会话。
 
-The Node entry relies on the host loopback guard. Run it only through Desktop. Notes use serialized writes with revision checks and same-directory replacement. The page sends no requests outside its origin. Previously reviewed CLI messages are referenced by opaque handles and a snapshot revision. Session IDs and message text never supply filesystem paths. Long handoffs use exclusive creation in the plugin data directory.
+```json
+{
+  "messages": [
+    { "role": "user", "text": "检查新建工作区中的只读权限" },
+    { "role": "assistant", "text": "Add a test for a read-only workspace." }
+  ]
+}
+```
 
-## 构建与测试 / Build and test
+Use the project field for manual imports. Accepts one plain text or Markdown excerpt, the JSON above, or one native `xtools/1` page. Optional `at` uses Unix milliseconds, defaulting to import time. Review up to 100 rows and 120 KB per file, with 32,000 characters per message. Confirm selected text separately. An opaque preview expires after five minutes. Imports never add a conversation to Desktop.
 
-`npm run verify` 执行共享代码、服务、轻应用和测试的类型检查，运行回放、DOM 与服务测试，构建插件并验证 ZIP 和安装流程。CI 通过 `npm run package:check` 比较归档和仓库内 ZIP。审核源码变更后，维护者用 `npm run package:stage` 更新交付包和校验文件。CI 的适配器模拟测试不替代真实 SDK 检查。
+## 计量与边界 / Measurements and trust
 
-`npm run check:sdk` separately type-checks native hooks against locally installed authoring declarations. Supply `XTOOLS_SDK` or use the default Windows Desktop installation. The build reads only the type declaration from the archive and stores a temporary copy in ignored `.local/`. Host declarations are excluded from the distributed plugin. To repeat SDK interactions, copy `sdk-tests/native.test.tsx` into `hooks/` of an isolated package copy, then use the host's [extension test tool](https://code.minimax.cn/docs/extension/testing).
+Token 合计为输入、输出、缓存读和写之和。命中率为缓存读除以全部输入（含缓存读写）。任何必需项缺失时返回不可用。耗时含工具与等待。只读官方事件没有可靠的解码时长和压缩标记，无法提供逐请求 TPS、TTFT 或压缩年表，不通过上下文下降推断压缩。
+
+The sum requires input, output, cache read and cache write. The cache share uses all input including cache reads and writes. Missing counters remain unknown. Elapsed time includes tools and waiting. Host events do not supply per-request decode timing or a reliable compaction log. No TTFT or TPS is inferred from a complete turn.
+
+[宿主](https://code.minimax.cn/docs/miniapp/authors/node-runtime)为按需 Node 服务分配回环地址并鉴权。服务使用固定路由、参数化查询、独占创建的导出文件和只读外部来源。笔记写入 `memory-v1.json`，使用串行队列、版本检查和临时文件替换。所有用户数据仅保存在本机。详见[兼容性](support.md)。
+
+Desktop authenticates the on-demand loopback listener. Static files and API routes are allowlisted. Imports use fixed read-only roots. Notes use revision checks, serialized writes and same-directory replacement. No external servers or paid models are involved.

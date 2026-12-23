@@ -1,5 +1,7 @@
 # v0.1.0 技术可行性 / Feasibility
 
+> 历史评估，适用于 0.1.0。自 0.2.0 起已移除宿主内部存储读取，当前方案见[架构](architecture.md)。Historical notes for 0.1.0. The community package retired the internal storage adapter.
+
 2026-12-22 · Windows · Desktop 3.1.26.252 (app.asar 3.1.26) · mcode 0.7.9 · Node 24.15.0
 
 可行。用用户级插件交付，不需要注入、调试端口、管理员权限或后台模型。原生扩展处理即时事件和草稿，Mini App 的按需 Node 服务承担本地文件、历史浏览和导出。先用宿主 SDK 验证包，再做隔离安装回归。
