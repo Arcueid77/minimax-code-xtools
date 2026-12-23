@@ -1,0 +1,14 @@
+{
+  "en": {
+    "title": "MiniMax Code XTools",
+    "description": "Investigate usage spikes, follow a chat, bookmark decisions and hand off selected CLI messages to a draft. For MiniMax Code 3.1.25 or newer.",
+    "credit": "[Arcueid77](https://github.com/Arcueid77)",
+    "readme": "README.md"
+  },
+  "zh-CN": {
+    "title": "MiniMax Code XTools",
+    "description": "排查异常用量、观察会话、收藏项目决策，或将选中的 CLI 消息接力到草稿。需要 MiniMax Code 3.1.25 或更高版本。",
+    "credit": "[Arcueid77](https://github.com/Arcueid77)",
+    "readme": "README.zh-CN.md"
+  }
+}

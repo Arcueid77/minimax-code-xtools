@@ -16,7 +16,7 @@
       "resizable": true
     }
   },
-  "agentAccess": ["session.read"],
+  "permissions": { "session": ["read"] },
   "mcpEndpoints": [],
   "engines": { "mcode": ">=3.1.25" }
 }

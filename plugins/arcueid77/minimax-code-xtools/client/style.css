@@ -1,0 +1,274 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font:
+    14px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  color-scheme: light;
+  --bg: #fff;
+  --text: #202124;
+  --muted: #676871;
+  --line: #e6e6e9;
+  --hover: #f3f4f6;
+  --brand: #175ab8;
+  --accent: #176356;
+  --danger: #a34206;
+  --on: #fff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #191a1d;
+  --text: #ececef;
+  --muted: #ababb4;
+  --line: #37383f;
+  --hover: #292b30;
+  --brand: #99c4ff;
+  --accent: #83d9c3;
+  --danger: #ffba80;
+  --on: #111317;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+header,
+nav,
+form,
+.bar,
+.line,
+.pager,
+.cluster {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+header {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+header strong {
+  letter-spacing: -0.04em;
+  font-size: 17px;
+}
+main {
+  max-width: 1024px;
+  margin: auto;
+  padding: 18px 20px 60px;
+}
+main:focus {
+  outline: none;
+}
+h1,
+h2,
+p {
+  margin: 0 0 10px;
+}
+h1 {
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+h2 {
+  margin-top: 16px;
+  font-size: 15px;
+}
+small,
+.muted,
+time,
+summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  padding: 6px 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+button,
+summary,
+select,
+label:has(input[type="checkbox"]) {
+  cursor: pointer;
+}
+button {
+  font-weight: 500;
+  line-height: 1.35;
+  min-height: 32px;
+}
+button:hover,
+button[aria-current="page"],
+summary:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+nav button,
+.quiet {
+  border-color: transparent;
+  color: var(--muted);
+  background: transparent;
+}
+.primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.primary:hover {
+  background: var(--brand);
+  color: var(--on);
+  border-color: var(--brand);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+form {
+  align-items: end;
+  margin: 12px 0;
+  gap: 10px;
+}
+label.field {
+  display: flex;
+  flex: 1 1 125px;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.field input,
+.field select,
+.field textarea {
+  font-size: 14px;
+  color: var(--text);
+  width: 100%;
+}
+input[type="checkbox"] {
+  accent-color: var(--brand);
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  margin: 0 7px 2px 0;
+}
+label.long {
+  flex-basis: 100%;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+article {
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+article p,
+pre {
+  white-space: pre-wrap;
+  margin: 5px 0;
+  font: inherit;
+  max-height: 16em;
+  overflow: auto;
+}
+.line {
+  justify-content: space-between;
+}
+.line > strong {
+  flex: 1 1 150px;
+}
+.cluster {
+  padding: 5px 0 0;
+}
+.bar {
+  margin: 10px 0;
+}
+.pager {
+  margin-top: 16px;
+  justify-content: center;
+}
+.warn {
+  color: var(--danger);
+}
+.accent {
+  color: var(--accent);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 8px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.metrics b {
+  display: block;
+  font-weight: 550;
+  font-size: 15px;
+}
+progress {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 6px;
+}
+#status:not(:empty) {
+  position: fixed;
+  z-index: 2;
+  bottom: 10px;
+  left: 12px;
+  right: 12px;
+  max-width: 700px;
+  margin: auto;
+  background: var(--hover);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  max-height: 33vh;
+  overflow: auto;
+}
+@media (max-width: 540px) {
+  main {
+    padding: 14px 12px 54px;
+  }
+  header {
+    padding: 8px 10px;
+  }
+  nav,
+  form {
+    gap: 5px;
+  }
+  button {
+    padding: 6px 8px;
+  }
+  h1 {
+    font-size: 18px;
+  }
+  nav {
+    width: 100%;
+  }
+  nav button {
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  button[aria-current="page"] {
+    outline: 1px solid Highlight;
+  }
+}

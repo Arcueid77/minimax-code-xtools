@@ -7,6 +7,7 @@ import {
   readdirSync,
   rmSync,
 } from "node:fs";
+import { resolve } from "node:path";
 import { build } from "esbuild";
 import { zipSync } from "fflate";
 import { digests, inventory } from "./package-files.mjs";
@@ -16,25 +17,27 @@ const id = "minimax-code-xtools",
 rmSync(root, { recursive: true, force: true });
 mkdirSync(root, { recursive: true });
 cpSync("plugin", root, { recursive: true });
-for (const part of ["core", "hooks"])
+for (const part of ["core", "hooks", "client", "node"])
   cpSync("src/" + part, root + "/" + part, { recursive: true });
 copyFileSync("LICENSE", root + "/LICENSE");
 writeFileSync(root + "/icon.png", icon());
 await build({
-  entryPoints: ["src/node/server.ts"],
+  absWorkingDir: resolve(root),
+  entryPoints: ["node/server.ts"],
   bundle: true,
   platform: "node",
   format: "esm",
   target: "node22",
-  outfile: root + "/miniapp/node/server.mjs",
+  outfile: "miniapp/node/server.mjs",
 });
 await build({
-  entryPoints: ["src/client/app.ts"],
+  absWorkingDir: resolve(root),
+  entryPoints: ["client/app.ts"],
   bundle: true,
   platform: "browser",
   format: "esm",
   target: "es2022",
-  outfile: root + "/miniapp/client/client.js",
+  outfile: "miniapp/client/client.js",
 });
 for (const asset of ["index.html", "style.css"])
   copyFileSync("src/client/" + asset, root + "/miniapp/client/" + asset);
@@ -57,6 +60,9 @@ function tree(dir, prefix = "") {
   return files;
 }
 writeFileSync(
-  root + "-0.1.0.zip",
+  root +
+    "-" +
+    JSON.parse(readFileSync("package.json", "utf8")).version +
+    ".zip",
   zipSync(tree(root, id + "/"), { mtime: new Date(2026, 0, 1) }),
 );
