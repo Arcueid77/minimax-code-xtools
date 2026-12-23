@@ -8,8 +8,14 @@ import { record, type Source } from "../node/formats";
 import { handoff } from "../node/handoff";
 import { preferences } from "./preferences";
 import { enabled, type Feature } from "../core/features";
+import { projectSessions, trends, report, messages, markdown } from "./history";
 
 const operations: Record<string, Feature> = {
+  projects: "diagnostics",
+  trends: "diagnostics",
+  messages: "diagnostics",
+  report: "diagnostics",
+  markdown: "diagnostics",
   catalog: "import",
   preview: "import",
   handoff: "import",
@@ -83,10 +89,8 @@ export function desktopService(home: string) {
           if (!enabled(saved.features, "import")) catalog.dispose();
           return saved;
         }
-        if (
-          !Object.hasOwn(operations, op) ||
-          !enabled((await read()).features, operations[op])
-        )
+        const config = (await read()).features;
+        if (!Object.hasOwn(operations, op) || !enabled(config, operations[op]))
           throw Error("disabled");
         const a = record(arg);
         const str = (v: unknown) =>
@@ -100,6 +104,17 @@ export function desktopService(home: string) {
           project = str(a.project);
         signal.throwIfAborted();
         switch (op) {
+          case "projects":
+            return projectSessions(home, a);
+          case "trends":
+            return trends(home, a, config);
+          case "messages":
+            return messages(home, a);
+          case "report":
+            return report(await trends(home, a, config));
+          case "markdown":
+            await directory();
+            return markdown(root, a.entries);
           case "catalog":
             return catalog.list(
               str(a.source) as Source,

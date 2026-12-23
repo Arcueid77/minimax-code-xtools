@@ -8,6 +8,7 @@ import { Connection, owned } from "../src/desktop/transport.ts";
 import { connect } from "../src/desktop/connect.ts";
 import { handshake } from "../src/desktop/process.ts";
 import { desktopService } from "../src/desktop/service.ts";
+import { example } from "../test/sample.ts";
 const dir = await mkdtemp(join(tmpdir(), "xt-electron-"));
 const child = spawn(
   process.env.XTOOLS_ELECTRON ||
@@ -56,6 +57,7 @@ try {
     return result;
   };
   const make = desktopService(dir);
+  await example(dir);
   const svc = make();
   await svc.route(
     "configure",
@@ -142,6 +144,29 @@ try {
     "local bridge",
   );
   assert.equal(await run("testRoot.host.dataset.theme"), "dark");
+  await click(btn("运行诊断"));
+  await click(btn("读取会话列表"));
+  await until(
+    () => run("testRoot.querySelectorAll('main select').length===3"),
+    "session list",
+  );
+  await run('testRoot.querySelectorAll("main select")[2].value="0"');
+  await click(btn("查看用量"));
+  await until(
+    () =>
+      run(
+        "testRoot.querySelectorAll('.heat span').length>=365 && testRoot.textContent.includes('骤降')",
+      ),
+    "calendar",
+  );
+  await click(btn("搜索消息"));
+  await until(
+    () =>
+      run(
+        "testRoot.textContent.includes('code fragment') && !testRoot.textContent.includes('donotshow')",
+      ),
+    "history",
+  );
   await click(btn("会话导入"));
   assert.equal(await run("testRoot.querySelectorAll('option').length"), 24);
   await click(btn("提示词"));

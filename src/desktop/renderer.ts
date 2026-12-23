@@ -19,6 +19,7 @@ import {
   title,
 } from "../client/ui";
 import { imports } from "../client/import";
+import { diagnostics } from "./diagnostics";
 import { notes } from "../client/notes";
 import {
   FeatureManager,
@@ -57,6 +58,7 @@ function start() {
     page = "home",
     ready = false;
   const views: Partial<Record<Feature, () => unknown>> = {
+    diagnostics: () => diagnostics(manager.has("memory")),
     import: imports,
     memory: notes,
     snippets: () =>
@@ -117,6 +119,7 @@ function start() {
   function labels(): Record<string, string> {
     return {
       home: t("概览", "Overview"),
+      diagnostics: t("运行诊断", "Diagnostics"),
       import: t("会话导入", "Handoff"),
       memory: t("项目记忆", "Memory"),
       snippets: t("提示词", "Snippets"),

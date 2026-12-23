@@ -80,3 +80,36 @@ article strong {
     transition: background 0.12s ease;
   }
 }
+.calendar {
+  overflow-x: auto;
+  margin: 18px 0;
+}
+.heat {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 1fr);
+  grid-template-columns: repeat(53, 1fr);
+  gap: 3px;
+  margin: 8px 0;
+  min-width: 456px;
+}
+.heat span {
+  border-radius: 3px;
+  aspect-ratio: 1;
+  background: var(--hover);
+}
+.heat [data-level="1"] {
+  background: color-mix(in srgb, var(--accent) 25%, var(--bg));
+}
+.heat [data-level="2"] {
+  background: color-mix(in srgb, var(--accent) 48%, var(--bg));
+}
+.heat [data-level="3"] {
+  background: color-mix(in srgb, var(--accent) 75%, var(--bg));
+}
+.heat [data-level="4"] {
+  background: var(--accent);
+}
+.heat span:hover {
+  outline: 1px solid var(--text);
+}
