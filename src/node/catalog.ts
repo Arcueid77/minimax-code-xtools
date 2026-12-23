@@ -1,4 +1,6 @@
-import { opendir, stat } from "node:fs/promises";
+import { locations, coworkIds } from "./locations";
+import { databases, dbIndex, dbTranscript } from "./database-sources";
+import { opendir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { checked, openSource, snapshot } from "./files";
@@ -12,8 +14,9 @@ import {
   type Message,
 } from "./formats";
 import { bucket, redact, short } from "../core/privacy";
-const patterns: Record<Source, [string, RegExp, number][]> = {
-  claude: [[".claude/projects", /^[^/]+\/[^/]+\.jsonl$/, 2]],
+const patterns: Partial<Record<Source, [string, RegExp, number][]>> = {
+  ...locations,
+  claude: [[".claude/projects", /^[^/]+\/(?!agent-)[^/]+\.jsonl$/, 2]],
   codex: ["sessions", "archived_sessions"].map((p) => [
     ".codex/" + p,
     /^(?:\d{4}\/\d\d\/\d\d\/)?rollout-[^/]+\.jsonl$/,
@@ -73,7 +76,12 @@ async function openCode(home: string, ref: FileRef) {
       size = 0;
     for (const [messagesTable, partsTable, role, seq] of [
       ["session_message", "session_part", "type", "seq"],
-      ["message", "part", "json_extract(data,'$.role')", "time_created"],
+      [
+        "message",
+        "part",
+        "json_extract(data,'$.role')",
+        ref.source === "zcode" ? "sequence" : "time_created",
+      ],
     ]) {
       if (
         !db
@@ -96,7 +104,11 @@ async function openCode(home: string, ref: FileRef) {
         "SELECT substr(data,1,500000) AS data FROM " +
           partsTable +
           " WHERE session_id=? AND message_id=? ORDER BY " +
-          (messagesTable === "message" ? "id" : "ordinal") +
+          (ref.source === "zcode"
+            ? "sequence, id"
+            : messagesTable === "message"
+              ? "id"
+              : "ordinal") +
           " LIMIT 60",
       );
       for (const r of rows) {
@@ -181,37 +193,27 @@ export class Catalog {
   private async index(source: Source, previous?: FileRef[]) {
     const known = new Map(previous?.map((ref) => [ref.file, ref]));
     const refs: FileRef[] = [];
-    if (source === "opencode") {
-      const file = path.join(this.home, ".local/share/opencode/opencode.db");
-      try {
-        await stat(file);
-      } catch {
-        return [];
-      }
-      return snapshot(this.home, file, (db) =>
-        db
-          .prepare(
-            "SELECT id,title,directory,time_updated FROM session ORDER BY time_updated DESC LIMIT 3000",
-          )
-          .all()
-          .map((r) => ({
-            file,
-            source,
-            id: String(r.id),
-            handle: randomUUID(),
-            project: bucket(String(r.directory)),
-            updated: Number(r.time_updated),
-            title: short(redact(String(r.title)).text),
-          })),
-      );
-    }
-    for (const [folder, pattern, depth] of patterns[source]) {
+    if (databases[source]) return dbIndex(this.home, source);
+    const manifests = new Map<string, Map<string, string>>();
+    for (const [folder, pattern, depth] of patterns[source] ?? []) {
       const root = path.join(this.home, folder);
       for await (const relative of scan(this.home, root, pattern, depth)) {
         const file = path.join(root, relative);
         try {
           const info = await checked(this.home, file);
-          const cached = known.get(file);
+          let identity = "";
+          if (source === "cowork") {
+            const folder = path.basename(path.dirname(file)),
+              parent = path.dirname(path.dirname(file));
+            if (/^local_[\w-]+$/.test(folder)) identity = folder;
+            else {
+              if (!manifests.has(parent))
+                manifests.set(parent, await coworkIds(this.home, parent));
+              identity = manifests.get(parent)!.get(folder) ?? "";
+              if (!identity) continue;
+            }
+          }
+          const cached = source === "cowork" ? undefined : known.get(file);
           if (
             cached &&
             cached.updated === info.mtimeMs &&
@@ -225,7 +227,20 @@ export class Catalog {
           let project = pieces[0],
             title = pieces.at(-1)!.replace(/\.(jsonl?|txt)$/, "");
           if (source === "kimi") title = pieces[1];
-          if (source === "codex" || source === "claude") {
+          if (source === "cowork") {
+            project = "Cowork";
+            title = identity;
+          } else if (
+            !file.endsWith(".zstd") &&
+            !["kimi", "gemini", "cursor", "cline"].includes(source)
+          ) {
+            if (
+              /^(messages|events|chat_history|transcript_full|session\.v\d+)$/.test(
+                title,
+              )
+            )
+              title = source === "agy" ? pieces[0] : pieces.at(-2)!;
+
             const fh = await openSource(this.home, file);
             try {
               const buf = Buffer.alloc(8192);
@@ -265,9 +280,16 @@ export class Catalog {
     if (!book) {
       const generation = this.generation;
       book =
-        ref.source === "opencode"
-          ? await openCode(this.home, ref)
-          : await transcript(this.home, ref.file, ref.source, signal);
+        ref.source === "goose" || ref.source === "hermes"
+          ? await dbTranscript(
+              this.home,
+              ref.file,
+              ref.id!,
+              ref.source === "hermes",
+            )
+          : ref.source === "opencode" || ref.source === "zcode"
+            ? await openCode(this.home, ref)
+            : await transcript(this.home, ref.file, ref.source, signal);
       if (generation !== this.generation || signal?.aborted)
         throw Error("expired");
       this.revisions.set(book, randomUUID());

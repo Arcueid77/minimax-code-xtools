@@ -1,3 +1,6 @@
+import * as zlib from "node:zlib";
+import { Readable } from "node:stream";
+import type { FileHandle } from "node:fs/promises";
 import { lstat, open, realpath, stat } from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
@@ -86,13 +89,56 @@ export async function snapshot<T>(
     await fh.close();
   }
 }
+// Node ends the decoder after the first frame. Carry any unconsumed bytes
+// into the next decoder, without materializing the whole compressed log.
+async function* frames(file: FileHandle, signal?: AbortSignal) {
+  const size = (await file.stat()).size;
+  if (
+    size > 64 * 1024 * 1024 ||
+    typeof zlib.createZstdDecompress !== "function"
+  )
+    throw Error("compressed input");
+  let at = 0,
+    count = 0,
+    bytes = 0;
+  while (at < size) {
+    signal?.throwIfAborted();
+    if (++count > 20000) throw Error("frame limit");
+    async function* chunks(offset: number) {
+      while (offset < size) {
+        signal?.throwIfAborted();
+        const buf = Buffer.alloc(Math.min(32768, size - offset));
+        const { bytesRead } = await file.read(buf, 0, buf.length, offset);
+        if (!bytesRead) throw Error("short frame");
+        offset += bytesRead;
+        yield buf.subarray(0, bytesRead);
+      }
+    }
+    const input = Readable.from(chunks(at), { objectMode: false, signal });
+    const decoder = zlib.createZstdDecompress();
+    input.on("error", (err) => decoder.destroy(err)).pipe(decoder);
+    try {
+      for await (const chunk of decoder) {
+        if ((bytes += chunk.length) > 64 * 1024 * 1024)
+          throw Error("decompression limit");
+        yield chunk;
+      }
+      if (!decoder.bytesWritten) throw Error("invalid frame");
+      at += decoder.bytesWritten;
+    } finally {
+      input.unpipe(decoder);
+      input.destroy();
+      decoder.destroy();
+    }
+  }
+}
 export async function* lines(home: string, file: string, signal?: AbortSignal) {
   const handle = await openSource(home, file);
-  const stream = handle.createReadStream({
-    encoding: "utf8",
-    autoClose: false,
-    signal,
-  });
+  const compressed = file.endsWith(".zstd");
+  const stream = compressed
+    ? Readable.from(frames(handle, signal), { objectMode: false, signal })
+    : handle.createReadStream({ autoClose: false, signal });
+  stream.setEncoding("utf8");
   let line = "",
     skip = false;
   try {

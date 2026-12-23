@@ -1,3 +1,4 @@
+import { sourceNames } from "../core/sources";
 import {
   api,
   cancel,
@@ -31,14 +32,10 @@ export function imports() {
   );
   const results = el("section"),
     preview = el("section");
-  const options = [
-    ["claude", "Claude Code"],
-    ["codex", "Codex CLI"],
-    ["kimi", "Kimi Code"],
-    ["gemini", "Gemini CLI"],
-    ["opencode", "OpenCode"],
-    ["cursor", "Cursor · " + t("文本记录", "transcripts")],
-  ];
+  const options = Object.entries(sourceNames).map(([id, name]) => [
+    id,
+    id === "cursor" ? name + t(" · 文本记录", " · transcripts") : name,
+  ]);
   const controls = form(() => load(0));
   const source = select(controls, t("来源", "Source"), options, "claude");
   const project = input(controls, t("项目", "Project")),

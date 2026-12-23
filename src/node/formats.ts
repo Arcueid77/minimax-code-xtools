@@ -1,14 +1,8 @@
 import { lines, openSource } from "./files";
 import { redact } from "../core/privacy";
-export const sources = [
-  "claude",
-  "codex",
-  "kimi",
-  "gemini",
-  "opencode",
-  "cursor",
-] as const;
-export type Source = (typeof sources)[number];
+import { type Source } from "../core/sources";
+import { extraMessage } from "./adapters";
+export { sources, type Source } from "../core/sources";
 export type Message = {
   role: "user" | "assistant";
   text: string;
@@ -57,6 +51,10 @@ export function clean(role: unknown, raw: unknown): Message | undefined {
   };
 }
 function message(source: Source, row: Row) {
+  if (!["claude", "codex", "cursor", "gemini", "kimi"].includes(source)) {
+    const pair = extraMessage(source, row);
+    return pair ? clean(...pair) : undefined;
+  }
   let data = row;
   if (source === "codex") {
     if (row.type !== "response_item" || record(row.payload).type !== "message")
@@ -98,7 +96,9 @@ async function* arrayRecords(home: string, file: string, signal?: AbortSignal) {
       let part = String(chunk);
       if (!started) {
         search += part;
-        const hit = /"messages"\s*:\s*\[/.exec(search);
+        const hit = file.endsWith("ui_messages.json")
+          ? /^\s*\[/.exec(search)
+          : /"messages"\s*:\s*\[/.exec(search);
         if (!hit) {
           search = search.slice(-128);
           continue;
@@ -164,6 +164,7 @@ export async function transcript(
       result.skipped++;
     }
   }
+  const parents = new Set<string>();
   const records = file.endsWith(".json")
     ? arrayRecords(home, file, signal)
     : lines(home, file, signal);
@@ -190,6 +191,20 @@ export async function transcript(
       const cwd = row.cwd ?? record(row.payload).cwd;
       if (typeof cwd === "string" && cwd.length < 2000) result.project = cwd;
     }
+    if (["pi", "openclaw", "omp", "qwen"].includes(source)) {
+      const parent = source === "qwen" ? row.parentUuid : row.parentId;
+      if (typeof parent === "string") {
+        if (parents.has(parent) || parents.size > 100000)
+          throw Error("ambiguous branch");
+        parents.add(parent);
+      }
+    }
+    if (
+      source === "droid" &&
+      row.type === "session_start" &&
+      row.callingSessionId
+    )
+      throw Error("child session");
     if (wire) {
       if (row.type === "agent.switched") throw Error("branch unsupported");
       if (

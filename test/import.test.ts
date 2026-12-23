@@ -15,7 +15,7 @@ import path from "node:path";
 import os from "node:os";
 import { checked, openSource, snapshot } from "../src/node/files";
 import { Catalog } from "../src/node/catalog";
-import { transcript, sources } from "../src/node/formats";
+import { transcript } from "../src/node/formats";
 import { handoff } from "../src/node/handoff";
 async function fixture(t: { after: (f: () => Promise<void>) => void }) {
   const home = await mkdtemp(path.join(os.tmpdir(), "xtools-test-"));
@@ -76,7 +76,14 @@ test("six CLI families retain only user and assistant text and redact before pre
     JSON.stringify({ type: "text", text: user.content }),
   );
   db.close();
-  for (const source of sources) {
+  for (const source of [
+    "claude",
+    "codex",
+    "kimi",
+    "gemini",
+    "opencode",
+    "cursor",
+  ] as const) {
     const { rows } = await c.list(source);
     assert.equal(rows.length, 1, source);
     assert.equal("file" in rows[0], false);

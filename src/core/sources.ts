@@ -1,0 +1,28 @@
+export const sourceNames = {
+  claude: "Claude Code",
+  codex: "Codex CLI",
+  kimi: "Kimi Code",
+  gemini: "Gemini CLI",
+  opencode: "OpenCode",
+  cursor: "Cursor",
+  zcode: "ZCode",
+  workbuddy: "WorkBuddy",
+  codebuddy: "CodeBuddy CLI",
+  copilot: "GitHub Copilot CLI",
+  openclaw: "OpenClaw",
+  agy: "Antigravity",
+  grokbuild: "Grok Build",
+  dsh: "DeepSeek Harness",
+  qoder: "Qoder CLI",
+  omp: "Oh My Pi",
+  cowork: "Claude Desktop (Cowork)",
+  qwen: "Qwen Code",
+  pi: "Pi",
+  droid: "Factory Droid",
+  cline: "Cline",
+  vibe: "Mistral Vibe",
+  hermes: "Hermes Agent",
+  goose: "Goose",
+} as const;
+export type Source = keyof typeof sourceNames;
+export const sources = Object.keys(sourceNames) as Source[];
