@@ -66,8 +66,8 @@ export function notes() {
   title(
     t("项目记忆", "Project memory"),
     t(
-      "手动整理，不调用模型。可在历史消息中添加书签。",
-      "Organize notes manually or bookmark a message in history. No model calls.",
+      "手动整理，不调用模型。可收藏已保存的消息和最近回复。",
+      "Organize notes manually or bookmark saved messages or the latest reply. No model calls.",
     ),
   );
   const f = form(() => load(0)),

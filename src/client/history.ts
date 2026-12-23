@@ -19,31 +19,37 @@ import {
   title,
   notify,
 } from "./ui";
-import type { History, Messages } from "../node/history";
+import type { Page } from "../node/index";
+import type { summary } from "../node/history";
 import { editNote } from "./notes";
-type Info = History["info"];
-const n = (v?: number, unit = "") =>
-  v == null ? "—" : String(Math.round(v * 10) / 10) + unit;
-function metrics(pairs: string[][]) {
-  const m = el("div", "", "metrics");
-  for (const [label, value] of pairs) {
-    const b = el("div");
-    b.append(el("small", label), el("b", value));
-    m.append(b);
-  }
-  return m;
+import { observation, stopWatch } from "./observe";
+import { review } from "./review";
+type Info = ReturnType<typeof summary>;
+const num = (v?: number, unit = "") => (v == null ? "—" : v + unit);
+function bookmark(
+  edit: HTMLElement,
+  project: string,
+  session: string,
+  text: string,
+  turn = "",
+) {
+  return button(t("收藏", "Bookmark"), () =>
+    editNote(edit, { session, project, text, turn }, () =>
+      notify(t("已保存书签", "Bookmark saved")),
+    ),
+  );
 }
-export function diagnostics(memory: boolean) {
+export async function diagnostics(memory: boolean) {
   title(
     t("运行诊断", "Diagnostics"),
     t(
-      "按需读取最近 50 个可见用户会话。选择请求或消息时，读取该会话的本机只读快照，可能稍有延迟。",
-      "List up to 50 visible chats on demand. Requests and messages use the selected chat’s local read-only snapshot, which may lag.",
+      "查看本地记录，或按需读取最近 50 个用户会话。用量与缓存数据可从原生面板导入。",
+      "Review local records or request up to 50 recent chats. Import token and cache figures from the native pane.",
     ),
   );
   const list = el("section"),
-    detail = el("section"),
-    f = form(load);
+    detail = el("section");
+  const f = form(load);
   const project = input(f, t("项目", "Project")),
     q = input(f, t("会话标题", "Session title"));
   const since = select(
@@ -57,19 +63,23 @@ export function diagnostics(memory: boolean) {
     ],
     "0",
   );
-  const start = () =>
+  const from = () =>
     +since.value ? Date.now() - Number(since.value) * 86400000 : 0;
-  f.append(button(t("读取会话", "Load sessions"), load, "primary"));
+  f.append(
+    button(t("读取会话", "Load sessions"), load, "primary"),
+    button(t("本地历史", "Local history"), () => show()),
+  );
   root.append(f, list, detail);
   async function load() {
+    stopWatch();
+    detail.replaceChildren();
+    list.replaceChildren();
+    list.hidden = false;
     const rows = await api<Info[]>("sessions", {
       q: q.value,
       project: project.value,
-      since: start(),
+      since: from(),
     });
-    list.hidden = false;
-    detail.replaceChildren();
-    list.replaceChildren();
     if (!rows.length) empty(list);
     for (const info of rows) {
       const item = el("article");
@@ -77,212 +87,175 @@ export function diagnostics(memory: boolean) {
         line(el("strong", info.title), el("small", info.status)),
         el("small", info.project + " · " + stamp(info.at)),
         bar(
-          button(t("请求分析", "Requests"), () => requests(info)),
-          button(t("历史消息", "Messages"), () => messages(info)),
-          button(t("我的需求", "My prompts"), () => messages(info, "", true)),
-          button(t("最近回复", "Last reply"), () => last(info), "quiet"),
+          button(t("观察与回看", "Observe and review"), () => show(info)),
+          button(
+            t("最近回复", "Last reply"),
+            async () => {
+              const r = await api<{ answer: string }>("last", { id: info.id });
+              const edit = el("div"),
+                answer = el("p", r.answer || "—");
+              extra.replaceChildren(answer, edit);
+              if (r.answer) {
+                const actions = bar(
+                  button(t("追加草稿", "Append"), () => append(r.answer)),
+                );
+                if (memory)
+                  actions.append(
+                    bookmark(edit, info.project, info.id, r.answer),
+                  );
+                extra.insertBefore(actions, edit);
+              }
+            },
+            "quiet",
+          ),
           button(t("打开", "Open"), () => jump(info.id), "quiet"),
         ),
       );
+      const extra = el("div");
+      item.append(extra);
       list.append(item);
     }
   }
-  function show(info: Info, ...children: Node[]) {
+  async function show(info?: Info) {
+    stopWatch();
     list.hidden = true;
+    const out = el("section"),
+      filter = form(() => page(0));
+    const model = input(filter, t("模型", "Model")),
+      search = input(filter, t("正文检索", "Text search"));
+    const issues = check(filter, t("只看异常", "Anomalies only"), false);
+    const prompts = check(filter, t("我的需求", "My prompts"), false);
+    filter.append(button(t("查询", "Search"), () => page(0)));
+    const refresh = () => page(0);
     detail.replaceChildren(
       line(
-        el("strong", info.title),
-        button(t("返回会话列表", "All sessions"), () => {
-          detail.replaceChildren();
+        el("h2", info?.title ?? t("本地历史", "Local history")),
+        button(t("返回", "Back"), () => {
+          stopWatch();
           list.hidden = false;
+          detail.replaceChildren();
         }),
       ),
-      muted(info.project),
-      ...children,
-    );
-  }
-  async function last(info: Info) {
-    const r = await api<{ answer: string }>("last", { id: info.id });
-    const edit = el("div");
-    show(info, el("p", r.answer || "—"), edit);
-    if (memory && r.answer) detail.append(bookmark(edit, info, r.answer, ""));
-  }
-  function bookmark(edit: HTMLElement, info: Info, text: string, turn: string) {
-    return button(t("收藏", "Bookmark"), () =>
-      editNote(
-        edit,
-        { session: info.id, project: info.project, text, turn },
-        () => notify(t("已保存书签", "Bookmark saved")),
+      info ? observation(info.id, refresh) : review(refresh),
+      muted(
+        info
+          ? t(
+              "仅显示手动订阅的本地记录。工具次数是观察值，令牌与生成计时不可用。",
+              "Locally observed records only. Tool counts may be partial. Token and generation timing unavailable.",
+            )
+          : t(
+              "仅显示用户导入的记录。原生面板按轮汇总，耗时含工具，不提供请求级首响应和生成速度。",
+              "Imported records only. Native elapsed time includes tools. Request TTFT and generation speed unavailable.",
+            ),
       ),
+      filter,
+      out,
     );
-  }
-  async function requests(info: Info) {
-    const controls = form(() => page(0)),
-      model = input(controls, t("模型", "Model"));
-    const only = check(
-        controls,
-        t("缓存骤降 ≥ 30 个百分点", "Cache drop ≥ 30 pp"),
-        false,
-      ),
-      out = el("div");
-    controls.append(button(t("筛选", "Filter"), () => page(0)));
     async function page(offset: number) {
-      const filter = {
-        id: info.id,
+      const query = {
+        id: info?.id,
+        local: !info,
+        project: info ? "" : project.value,
+        since: from(),
         model: model.value,
-        anomalies: only.checked,
-        since: start(),
+        q: search.value,
+        anomalies: issues.checked,
+        requests: prompts.checked,
         offset,
       };
-      const data = await api<History>("history", filter);
-      show(info, controls, out);
-      const download = button(
-        t("导出本页脱敏 JSON", "Export redacted page"),
-        async () => {
-          const path = await api<string>("diagnostic", filter);
-          notify(t("已保存到 ", "Saved to ") + path);
-        },
-      );
+      const { rows, total } = await api<Page>("history", query);
       out.replaceChildren(
         line(
+          el("strong", t("记录 ", "Records ") + total),
           el(
-            "h2",
-            t("请求 ", "Requests ") + data.total + (data.limited ? "+" : ""),
-          ),
-          download,
-        ),
-        muted(
-          t(
-            "记录值 · 命中率按读取量占全部输入计算。点击轮次查看同轮消息和计时。",
-            "Recorded counts · cache reads as a share of all input. Open a turn for per-message timing.",
+            "small",
+            info ? t("会话观察", "Observed") : t("手动导入", "Imported"),
           ),
         ),
       );
-      if (!data.total) empty(out);
-      const hits = data.requests
-        .slice()
-        .reverse()
-        .map((r) => n(r.rate, "%"));
-      if (hits.length)
+      if (!rows.length) {
+        empty(out);
+        return;
+      }
+      const measurements = rows.filter((r) => !r.role);
+      if (measurements.length) {
         out.append(
-          el(
-            "p",
-            t("命中率 · 早 → 晚  ", "Cache · oldest first  ") +
-              hits.join("  ›  "),
-            "accent",
-          ),
-        );
-      for (const r of data.requests) {
-        const row = el("article"),
-          u = r.usage;
-        row.append(
-          line(el("strong", r.model), el("small", stamp(r.at))),
-          metrics([
-            [t("输入", "Input"), n(u.inputTokens)],
-            [t("输出", "Output"), n(u.outputTokens)],
-            [t("缓存读", "Cache read"), n(u.cacheReadTokens)],
-            [t("缓存写", "Cache write"), n(u.cacheWriteTokens)],
-            [t("命中率", "Hit rate"), n(r.rate, "%")],
-          ]),
-        );
-        if (r.rate != null) {
-          const p = el("progress");
-          p.max = 100;
-          p.value = r.rate;
-          p.setAttribute("aria-label", t("命中率", "Hit rate"));
-          row.append(p);
-        }
-        row.append(
-          line(
-            el("span", r.alerts.join(" · "), "warn"),
+          bar(
             button(
-              t("定位轮次", "Inspect turn") + " · " + r.turn.slice(-8),
-              () => messages(info, r.turn),
+              t("导出本页脱敏统计", "Export redacted statistics"),
+              async () => {
+                const path = await api<string>("diagnostic", query);
+                notify(t("已保存到 ", "Saved to ") + path);
+              },
             ),
           ),
         );
-        out.append(row);
-      }
-      out.append(pager(offset, 20, data.total > offset + 20, page));
-    }
-    await page(0);
-  }
-  async function messages(info: Info, turn = "", onlyUser = false) {
-    const controls = form(() => page(0)),
-      q = input(controls, t("搜索本会话消息", "Search message text"));
-    const user = check(
-        controls,
-        t("只看我的需求", "My prompts only"),
-        onlyUser,
-      ),
-      out = el("div");
-    controls.append(
-      button(t("搜索", "Search"), () => page(0)),
-      button(t("请求分析", "Requests"), () => requests(info)),
-    );
-    async function page(offset: number) {
-      const data = await api<Messages>("messages", {
-        id: info.id,
-        turn,
-        requests: user.checked,
-        offset,
-        q: q.value,
-      });
-      show(info, controls, out);
-      out.replaceChildren(
-        muted(
-          t(
-            "— 表示不可用。≈ 为请求耗时减解码耗时的估算。TPS 只使用实测解码时长。",
-            "— unavailable. ≈ estimated from request minus decode time. TPS uses measured decode time only.",
-          ),
-        ),
-      );
-      if (!data.rows.length) empty(out);
-      for (const m of data.rows) {
-        const row = el("article"),
-          edit = el("div"),
-          a = m.timing;
-        row.append(
-          line(el("strong", m.role + " · " + stamp(m.at)), el("small", m.turn)),
-        );
-        if (m.compressed)
-          row.append(
+        if (measurements.some((r) => r.hit != null))
+          out.append(
             el(
-              "strong",
-              m.compressionKind === "compaction_failed"
-                ? t("压缩失败", "Compression failed")
-                : m.compressionKind === "compaction_start"
-                  ? t("开始压缩", "Compression started")
-                  : t("已记录压缩", "Compression recorded"),
+              "p",
+              t("本页命中率 · 早 → 晚  ", "Page cache · oldest first  ") +
+                measurements
+                  .slice()
+                  .reverse()
+                  .map((r) => num(r.hit, "%"))
+                  .join(" › "),
               "accent",
             ),
           );
-        if (m.role === "assistant")
-          row.append(
-            metrics([
-              ["TTFT", (a.estimated ? "≈ " : "") + n(a.ttft, " ms")],
-              ["TPS", n(a.tps)],
-              [t("请求", "Request"), n(a.request, " ms")],
-              [t("解码", "Decode"), n(a.decode, " ms")],
-              [t("上下文", "Context"), n(m.context) + " / " + n(m.limit)],
-            ]),
-          );
-        if (m.text) row.append(el("p", m.text));
-        if (m.clipped)
-          row.append(
-            muted(t("消息过长，未完整显示", "Large message partially shown")),
-          );
-        if (m.text) {
-          const tools = bar(
-            button(t("追加草稿", "Append"), () => append(m.text)),
-          );
-          if (memory) tools.append(bookmark(edit, info, m.text, m.turn));
-          row.append(tools, edit);
-        }
-        out.append(row);
       }
-      out.append(pager(offset, 12, data.more, page));
+      for (const r of rows) {
+        const item = el("article");
+        item.append(
+          line(
+            el("strong", r.project + " · " + (r.role || r.model || "—")),
+            el("small", stamp(r.at)),
+          ),
+        );
+        if (r.text) {
+          const edit = el("div"),
+            actions = bar(
+              button(t("追加草稿", "Append"), () => append(r.text!)),
+            );
+          if (memory)
+            actions.append(bookmark(edit, r.project, info?.id ?? "", r.text));
+          item.append(el("p", r.text), actions, edit);
+        } else {
+          const m = el("div", "", "metrics");
+          for (const [label, v] of [
+            [t("输入", "Input"), num(r.usage?.inputTokens)],
+            [t("输出", "Output"), num(r.usage?.outputTokens)],
+            [t("缓存读", "Read"), num(r.usage?.cacheReadTokens)],
+            [t("缓存写", "Write"), num(r.usage?.cacheWriteTokens)],
+            [t("命中率", "Cache"), num(r.hit, "%")],
+            [t("整轮", "Elapsed"), num(r.duration, " ms")],
+            [
+              t("工具 / 失败", "Tools / failed"),
+              num(r.tools) + " / " + num(r.failed),
+            ],
+          ]) {
+            const pair = el("div");
+            pair.append(el("small", label), el("b", v));
+            m.append(pair);
+          }
+          item.append(
+            m,
+            el(
+              "small",
+              [r.child ? "Agent" : null, r.state, ...(r.issues ?? [])]
+                .filter(Boolean)
+                .join(" · "),
+              r.issues?.length || r.failed || r.state === "error"
+                ? "warn"
+                : "accent",
+            ),
+          );
+        }
+        out.append(item);
+      }
+      out.append(pager(offset, 12, offset + 12 < total, page));
     }
-    await page(0);
+    await refresh();
   }
+  await show();
 }

@@ -66,6 +66,18 @@ export function notify(msg: string) {
 }
 function failure(e: unknown) {
   if (e instanceof Error && e.name === "AbortError") return;
+  if (
+    e instanceof Error &&
+    ["PERMISSION_DENIED", "APPROVAL_REQUIRED", "NOT_PERMITTED"].includes(
+      e.message,
+    )
+  )
+    return notify(
+      t(
+        "会话读取不可用，请在插件详情检查会话权限。本地导入和项目记忆仍可用。",
+        "Session access unavailable. Check plugin permissions. Imports and project memory still work.",
+      ),
+    );
   notify(
     t(
       "操作未完成。请检查授权、数据格式或客户端版本。",
@@ -189,7 +201,7 @@ export async function api<T>(op: string, body: unknown = {}): Promise<T> {
     });
     const payload = await r.json();
     c.signal.throwIfAborted();
-    if (!r.ok) throw Error("unavailable");
+    if (!r.ok) throw Error(payload.problem || "unavailable");
     return payload;
   } finally {
     if (current === c) {

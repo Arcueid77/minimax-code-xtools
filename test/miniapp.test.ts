@@ -12,7 +12,11 @@ import { router, start, type Host } from "../src/node/server";
 import { setTimeout as delay } from "node:timers/promises";
 async function setup(t: { after: (off: () => Promise<void>) => void }) {
   const dataDir = await mkdtemp(join(tmpdir(), "xtool-server-"));
-  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const teardown: (() => void)[] = [];
+  t.after(async () => {
+    teardown.forEach((f) => f());
+    await rm(dataDir, { recursive: true, force: true });
+  });
   const ctl = new AbortController();
   const context: Host = {
     pluginRoot: dataDir,
@@ -28,7 +32,7 @@ async function setup(t: { after: (off: () => Promise<void>) => void }) {
       },
     },
   };
-  return { context, ctl };
+  return { context, ctl, teardown };
 }
 test("on-demand loopback, route allowlist, permission denial without logs, stop and dispose", async (t) => {
   const { context, ctl } = await setup(t);
@@ -68,7 +72,7 @@ test("on-demand loopback, route allowlist, permission denial without logs, stop 
   await assert.rejects(fetch(base + "/xtools"));
 });
 test("Mini App DOM: narrow dark Chinese, English, keyboard controls, private handoff & safe mode", async (t) => {
-  const { context } = await setup(t);
+  const { context, teardown } = await setup(t);
   const dir = join(context.dataDir, ".claude/projects/demo");
   await mkdir(dir, { recursive: true });
   await writeFile(
@@ -79,6 +83,7 @@ test("Mini App DOM: narrow dark Chinese, English, keyboard controls, private han
     }),
   );
   const service = router(context, context.dataDir);
+  teardown.push(() => service.dispose());
   const w = new Window({
     url: "http://localhost/xtools",
     width: 320,
@@ -127,6 +132,7 @@ test("Mini App DOM: narrow dark Chinese, English, keyboard controls, private han
     navigator: w.navigator,
     localStorage: w.localStorage,
     HTMLTextAreaElement: w.HTMLTextAreaElement,
+    TextEncoder,
     AbortController,
     fetch: request,
   });
@@ -162,6 +168,35 @@ test("Mini App DOM: narrow dark Chinese, English, keyboard controls, private han
   await click("Append to draft");
   assert.equal(composer[0], "@existing");
   assert.match(composer[1], /REDACTED/);
+  await click("Diagnostics");
+  await until("Import records");
+  d.querySelector("details")!.open = true;
+  const raw = d.querySelector("textarea")!;
+  raw.value = JSON.stringify({
+    messages: [
+      { role: "user", text: "my-test-prompt password=hidden_password" },
+    ],
+  });
+  const name = Array.from(d.querySelectorAll("label"))
+    .find((n) => n.textContent.includes("Project (manual imports)"))!
+    .querySelector("input")!;
+  name.value = "sample";
+  await click("Preview redactions");
+  await until("REDACTED");
+  assert.doesNotMatch(body(), /hidden_password/);
+  d.querySelector("details article")!.querySelector("input")!.click();
+  await click("Save selected records");
+  assert.match(body(), /confirm text storage/);
+  Array.from(d.querySelectorAll("label"))
+    .find((n) => n.textContent.includes("Allow storage"))!
+    .querySelector("input")!
+    .click();
+  await click("Save selected records");
+  await until("Added 1");
+  await until("Bookmark");
+  await click("Bookmark");
+  await click("Save");
+  await until("Bookmark saved");
   await click("Settings");
   Array.from(d.querySelectorAll("input"))
     .find((x) => x.type === "checkbox")!

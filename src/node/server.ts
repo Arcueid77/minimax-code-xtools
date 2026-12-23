@@ -6,12 +6,13 @@ import { Catalog } from "./catalog";
 import { record, parse, type Source } from "./formats";
 import {
   sessions,
-  history,
-  messages,
-  diagnosticExport,
+  verified,
+  follow,
   summary,
   type SessionApi,
 } from "./history";
+import { LocalIndex, diagnosticExport } from "./index";
+import { PendingImports } from "./import-history";
 import { Memory } from "./memory";
 import { handoff } from "./handoff";
 import { redact } from "../core/privacy";
@@ -35,7 +36,19 @@ async function body(req: IncomingMessage) {
 export function router(host: Host, home: string) {
   const catalog = new Catalog(home),
     notes = new Memory(host.dataDir);
-  async function route(op: string, arg: unknown, signal?: AbortSignal) {
+  const journal = new LocalIndex(host.dataDir),
+    pending = new PendingImports();
+  const watchers = new Map<string, AbortController>();
+  function stopAll() {
+    for (const w of watchers.values()) w.abort();
+    watchers.clear();
+  }
+  async function route(
+    op: string,
+    arg: unknown,
+    signal?: AbortSignal,
+    progress?: (n: number) => void,
+  ) {
     const o = record(arg);
     const str = (v: unknown) =>
       typeof v === "string" && v.length <= 512 ? v : "";
@@ -78,25 +91,67 @@ export function router(host: Host, home: string) {
       case "sessions":
         return sessions(api, filter);
       case "last": {
-        const session = await api.get(id);
-        if (session.sessionId !== id) throw Error("id");
+        const session = await verified(api, id);
         return {
           info: summary(session),
           answer: redact(session.lastAssistantText ?? "").text.slice(0, 32000),
         };
       }
+      case "watch": {
+        if (!signal || !progress || watchers.has(id) || watchers.size >= 4)
+          throw Error("busy");
+        const end = new AbortController();
+        watchers.set(id, end);
+        try {
+          return await follow(
+            api,
+            id,
+            journal,
+            o.usage === true,
+            o.text === true,
+            AbortSignal.any([signal, host.signal, end.signal]),
+            progress,
+          );
+        } finally {
+          if (watchers.get(id) === end) watchers.delete(id);
+        }
+      }
+      case "review":
+        return pending.preview(o.raw, o.project, o.kind);
+      case "discard":
+        pending.clear();
+        return true;
+      case "savehistory": {
+        const db = await journal.open();
+        return db.put(
+          "",
+          pending.take(str(o.token), o.selected, o.allowText === true),
+        );
+      }
+      case "erase": {
+        if (
+          o.confirm !== true ||
+          !(o.mode === "all" || o.mode === "text" || o.mode === "usage")
+        )
+          throw Error("confirmation");
+        stopAll();
+        pending.clear();
+        return (await journal.open()).clear(o.mode);
+      }
       case "history":
-        return history(home, api, id, filter);
       case "diagnostic": {
-        const report = diagnosticExport(await history(home, api, id, filter));
+        const local = o.local === true;
+        if (!local) await verified(api, id);
+        const page = (await journal.open()).page(local ? "" : id, filter);
+        if (op === "history") return page;
+        if (!page.rows.some((r) => !r.role)) throw Error("no measurements");
+        const report = diagnosticExport(page);
         const { writeFile } = await import("node:fs/promises");
         const { randomUUID } = await import("node:crypto");
         const file = join(host.dataDir, "diagnostic-" + randomUUID() + ".json");
         await writeFile(file, report, { flag: "wx", mode: 0o600 });
         return file;
       }
-      case "messages":
-        return messages(home, api, id, filter, str(o.turn));
       case "notes":
         return notes.list(q, project, str(o.kind), offset);
       case "save":
@@ -107,7 +162,15 @@ export function router(host: Host, home: string) {
         throw Error("route");
     }
   }
-  return { route, dispose: () => catalog.dispose() };
+  return {
+    route,
+    dispose() {
+      stopAll();
+      pending.clear();
+      journal.close();
+      catalog.dispose();
+    },
+  };
 }
 export async function start(context: Host) {
   if (context.listen.host !== "127.0.0.1" || !context.listen.port)
@@ -151,15 +214,30 @@ export async function start(context: Host) {
         res.writeHead(404).end();
         return;
       }
-      const result = await handlers.route(
-        url.slice(5),
-        await body(req),
-        controller.signal,
-      );
+      const op = url.slice(5);
+      const arg = await body(req);
+      if (op === "watch") {
+        const report = (v: object) => {
+          if (!res.headersSent)
+            res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+          if (!res.destroyed && !res.write(JSON.stringify(v) + "\n"))
+            controller.abort();
+        };
+        await handlers.route(op, arg, controller.signal, (n) =>
+          report({ saved: n }),
+        );
+        res.end();
+        return;
+      }
+      const result = await handlers.route(op, arg, controller.signal);
       res
-        .writeHead(200, { "Content-Type": "application/json; charset=utf-8" })
+        .writeHead(200, { "Content-Type": "application/json" })
         .end(JSON.stringify(result));
     } catch (err) {
+      if (res.headersSent) {
+        res.end();
+        return;
+      }
       const code = record(err).code;
       const problem =
         typeof code === "string" &&

@@ -23,6 +23,7 @@ import {
 } from "./ui";
 import { imports } from "./import";
 import { diagnostics } from "./history";
+import { stopWatch } from "./observe";
 import { notes } from "./notes";
 const nav = document.querySelector("nav")!;
 const key = "xtools.v1.preferences";
@@ -42,7 +43,7 @@ const features: Feature[] = ["diagnostics", "import", "memory"];
 for (const id of features)
   manager.register({
     id,
-    supported: () => id !== "diagnostics" || !!window.miniapp?.session?.list,
+    supported: () => true,
     start() {
       return () => {
         if (page === id) cancel();
@@ -61,6 +62,7 @@ function save(p: Settings) {
     void api("forget").catch(() => {});
 }
 function draw(next: typeof page) {
+  stopWatch();
   cancel();
   document.documentElement.dataset.theme = host.theme;
   locale(language(pref, host.language) === "en");
@@ -135,7 +137,42 @@ function draw(next: typeof page) {
     root.append(
       button(t("恢复默认设置", "Restore defaults"), () => save(settings())),
     );
-  } else if (page === "diagnostics") diagnostics(manager.has("memory"));
+    const erase = el("article");
+    erase.append(
+      el("h2", t("管理本地历史", "Manage local history")),
+      muted(
+        t(
+          "最多保存 10,000 条导入和观察记录。清除操作会停止所有窗口的记录，不影响项目记忆、原生面板或原会话。",
+          "Up to 10,000 imported and observed records. Erasing stops recording in all windows and leaves notes, native history and source chats intact.",
+        ),
+      ),
+    );
+    const modes = bar();
+    for (const [mode, label] of [
+      ["text", t("清除正文", "Erase text")],
+      ["usage", t("清除统计", "Erase metrics")],
+      ["all", t("清除全部记录", "Erase all records")],
+    ]) {
+      const b = button(label, async () => {
+        if (!b.dataset.confirm) {
+          b.dataset.confirm = "yes";
+          b.textContent = t("确认 · ", "Confirm · ") + label;
+          return;
+        }
+        const count = await api<number>("erase", { confirm: true, mode });
+        delete b.dataset.confirm;
+        b.textContent = label;
+        notify(t("已清除 ", "Erased ") + count);
+      });
+      modes.append(b);
+    }
+    erase.append(modes);
+    root.append(erase);
+  } else if (page === "diagnostics")
+    void diagnostics(manager.has("memory")).catch((e) => {
+      if (e?.name !== "AbortError")
+        notify(t("本地索引不可用", "Local index unavailable"));
+    });
   else if (page === "import") imports();
   else if (page === "memory")
     void notes().catch((e) => {
@@ -154,8 +191,8 @@ function draw(next: typeof page) {
       root.append(el("p", t("安全模式已开启", "Safe mode is on"), "warn"));
     const tips = [
       t(
-        "查看请求用量、缓存趋势与历史消息",
-        "Inspect request usage, cache trends and past messages",
+        "查看轮次用量、缓存趋势和已保存的消息",
+        "Review turn usage, cache trends and saved messages",
       ),
       t(
         "选取 CLI 历史消息，脱敏后生成交接草稿",
@@ -209,8 +246,12 @@ try {
   if (ui) off = ui.subscribe(apply);
 } catch {}
 function dispose() {
+  stopWatch();
   off?.dispose();
   cancel();
   manager.dispose();
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopWatch();
+});
 window.addEventListener("pagehide", dispose, { once: true });
