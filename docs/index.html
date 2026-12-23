@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MiniMax Code XTools · 本地编程助手工具箱</title>
+    <meta
+      name="description"
+      content="MiniMax Code Desktop 的开源工具箱。追踪 Token 消耗，发现 Agent 异常，把其他 CLI 的进度接回当前草稿。"
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="canonical" href="https://arcueid77.github.io/minimax-code-xtools/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://arcueid77.github.io/minimax-code-xtools/?lang=zh" />
+    <link rel="alternate" hreflang="en" href="https://arcueid77.github.io/minimax-code-xtools/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://arcueid77.github.io/minimax-code-xtools/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://arcueid77.github.io/minimax-code-xtools/" />
+    <meta property="og:title" content="MiniMax Code XTools" />
+    <meta
+      property="og:description"
+      content="本地运行的 MiniMax Code Desktop 工具箱。Local diagnostics, session handoffs and project memory."
+    />
+    <meta property="og:image" content="https://arcueid77.github.io/minimax-code-xtools/assets/share.jpg" />
+    <meta property="og:image:alt" content="MiniMax Code XTools · A robot coding in the mountains" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MiniMax Code XTools" />
+    <meta name="twitter:description" content="Open-source tools for local chats in MiniMax Code Desktop." />
+    <meta name="twitter:image" content="https://arcueid77.github.io/minimax-code-xtools/assets/share.jpg" />
+    <link rel="icon" href="./assets/icon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./assets/icon.png" />
+    <link rel="preload" as="font" href="./assets/manrope.woff2" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./site.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": "MiniMax Code XTools",
+        "description": "Local diagnostics, session handoff and project notes for MiniMax Code Desktop.",
+        "url": "https://arcueid77.github.io/minimax-code-xtools/",
+        "codeRepository": "https://github.com/Arcueid77/minimax-code-xtools",
+        "license": "https://github.com/Arcueid77/minimax-code-xtools/blob/main/LICENSE",
+        "programmingLanguage": "TypeScript",
+        "author": { "@type": "Person", "name": "Arcueid77", "url": "https://github.com/Arcueid77" }
+      }
+    </script>
+    <script>
+      // Resolve the initial language before the first paint, including on shared links.
+      const languageKey = "xtools.site.language";
+      const fromBrowser = () => (/^zh(?:-|$)/i.test(navigator.language) ? "zh" : "en");
+      const valid = (code) => code === "zh" || code === "en";
+      const requested = new URLSearchParams(location.search).get("lang");
+      let saved;
+      try {
+        saved = localStorage.getItem(languageKey);
+      } catch {}
+      const startLanguage = valid(requested) ? requested : valid(saved) ? saved : fromBrowser();
+      document.documentElement.lang = startLanguage === "zh" ? "zh-CN" : "en";
+    </script>
+    <script src="./site.js" defer></script>
+  </head>
+  <body id="top">
+    <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-exit" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7" /></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="i-language" viewBox="0 0 24 24">
+        <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20Z" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </symbol>
+      <symbol id="i-panels" viewBox="0 0 24 24">
+        <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 9h18M10 9v12" />
+      </symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5" /></symbol>
+      <symbol id="i-alerts" viewBox="0 0 24 24">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21q2 2 4 0" />
+      </symbol>
+      <symbol id="i-handoff" viewBox="0 0 24 24"><path d="M3 7h18m-5-5 5 5-5 5M21 17H3m5 5-5-5 5-5" /></symbol>
+      <symbol id="i-memory" viewBox="0 0 24 24"><path d="M5 21V4q0-2 2-2h10q2 0 2 2v17l-7-5Z" /></symbol>
+      <symbol id="i-snippets" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6m8 0h7M2 2h20v20H2Z" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <path
+          d="M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8q0 2 2 2"
+        />
+      </symbol>
+      <symbol id="i-done" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" /></symbol>
+      <symbol id="i-zoom" viewBox="0 0 24 24">
+        <path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6M7 10h6M10 7v6" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Zm-3.5 10 2.5 2.5 5-5" />
+      </symbol>
+      <symbol id="i-box" viewBox="0 0 24 24">
+        <path d="M12 2 3 7l9 5 9-5-9-5Zm-9 5v10l9 5 9-5V7M12 12v10M7.5 4.5 16.5 9.5" />
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M12 6C10 4 5 3 2 4v15c3-1 8 0 10 2 2-2 7-3 10-2V4c-3-1-8 0-10 2v15" />
+      </symbol>
+      <symbol id="pixel" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M10 0h4v6h4v4h6v4h-6v4h-4v6h-4v-6H6v-4H0v-4h6V6h4Z" />
+      </symbol>
+    </svg>
+    <a class="skip" href="#main"><span lang="zh-CN">跳到正文</span><span lang="en">Skip to content</span></a>
+    <header>
+      <div class="wrap head">
+        <a class="brand" href="#top"><img width="37" height="37" src="./assets/icon.png" alt="" />XTools</a>
+        <nav id="menu" aria-label="主导航" data-label="Main navigation">
+          <a href="#features"><span lang="zh-CN">功能预览</span><span lang="en">Features</span></a>
+          <a href="#install"><span lang="zh-CN">快速开始</span><span lang="en">Quick start</span></a>
+          <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/README.md" data-guide
+            ><span lang="zh-CN">使用文档</span><span lang="en">Docs</span
+            ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+          ></a>
+          <a href="#faq"><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></a>
+        </nav>
+        <div class="controls">
+          <div class="language js">
+            <button
+              type="button"
+              id="language"
+              aria-expanded="false"
+              aria-controls="choices"
+              aria-label="简中，选择语言"
+              data-label="EN, choose language"
+            >
+              <svg class="i" aria-hidden="true"><use href="#i-language" /></svg><span lang="zh-CN">简中</span
+              ><span lang="en">EN</span><svg class="i" aria-hidden="true"><use href="#i-down" /></svg>
+            </button>
+            <div id="choices" hidden>
+              <button type="button" data-lang="zh">
+                简体中文<svg class="i" aria-hidden="true"><use href="#i-done" /></svg>
+              </button>
+              <button type="button" data-lang="en">
+                English<svg class="i" aria-hidden="true"><use href="#i-done" /></svg>
+              </button>
+              <button type="button" data-lang="auto">
+                <span lang="zh-CN">跟随浏览器</span><span lang="en">Use browser language</span
+                ><svg class="i" aria-hidden="true"><use href="#i-done" /></svg>
+              </button>
+            </div>
+          </div>
+          <a class="github" href="https://github.com/Arcueid77/minimax-code-xtools" aria-label="GitHub"
+            ><img src="./assets/github.svg" alt="" width="20" height="20" /><span>GitHub</span></a
+          >
+          <button
+            class="mobile js"
+            type="button"
+            aria-expanded="false"
+            aria-controls="menu"
+            aria-label="导航菜单"
+            data-label="Navigation menu"
+          >
+            <svg class="i" aria-hidden="true"><use href="#i-menu" /></svg
+            ><svg class="i" aria-hidden="true"><use href="#i-close" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="name">
+        <picture>
+          <source media="(max-width: 700px)" srcset="./assets/summit-phone.webp" width="941" height="1672" />
+          <img
+            src="./assets/summit.webp"
+            fetchpriority="high"
+            width="1923"
+            height="818"
+            alt="戴耳机的小机器人坐在山巅，用笔记本电脑编程"
+            data-alt="A robot in headphones coding on a laptop high above an alpine valley"
+          />
+        </picture>
+        <div class="wrap intro">
+          <a class="news" href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/CHANGELOG.md"
+            ><svg class="i" aria-hidden="true"><use href="#i-box" /></svg><b data-version>v0.2.0</b
+            ><span lang="zh-CN">更新日志</span><span lang="en">Changelog</span
+            ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+          ></a>
+          <h1 id="name">
+            MiniMax Code
+            <span
+              >XTools<svg class="glints" viewBox="0 0 55 54" aria-hidden="true">
+                <use href="#pixel" x="0" y="18" width="29" height="29" />
+                <use href="#pixel" x="30" y="1" width="17" height="17" />
+                <use href="#pixel" x="41" y="35" width="10" height="10" /></svg
+            ></span>
+          </h1>
+          <p>
+            <span lang="zh-CN"
+              >为 MiniMax Code Desktop 打造的开源工具箱。<br />追踪 Token 用量，监控 Agent，跨 CLI 接力。</span
+            ><span lang="en"
+              >An open-source toolkit for MiniMax Code Desktop.<br />
+              Track tokens, monitor agents and resume CLI work.</span
+            >
+          </p>
+          <div class="actions">
+            <a href="#install" class="btn primary"
+              ><svg class="i" aria-hidden="true"><use href="#i-download" /></svg
+              ><span lang="zh-CN">立即安装</span><span lang="en">Install XTools</span></a
+            >
+            <a href="#features" class="btn secondary"
+              ><svg class="i" aria-hidden="true"><use href="#i-panels" /></svg><span lang="zh-CN">功能预览</span
+              ><span lang="en">Explore tools</span></a
+            >
+          </div>
+          <noscript
+            ><a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/README.en.md"
+              >English guide</a
+            ></noscript
+          >
+        </div>
+      </section>
+      <section class="features wrap" id="features" aria-labelledby="feature-title">
+        <h2 class="ornament" id="feature-title">
+          <span lang="zh-CN">功能预览</span><span lang="en">Explore XTools</span>
+        </h2>
+        <div id="tabs" role="group" aria-label="功能预览" data-label="Explore features">
+          <a id="tab-history" href="#history"
+            ><svg class="i" aria-hidden="true"><use href="#i-history" /></svg><span lang="zh-CN">运行诊断</span
+            ><span lang="en">Diagnostics</span></a
+          >
+          <a id="tab-alerts" href="#alerts"
+            ><svg class="i" aria-hidden="true"><use href="#i-alerts" /></svg><span lang="zh-CN">异常预警</span
+            ><span lang="en">Alerts</span></a
+          >
+          <a id="tab-handoff" href="#handoff"
+            ><svg class="i" aria-hidden="true"><use href="#i-handoff" /></svg><span lang="zh-CN">会话接力</span
+            ><span lang="en">Handoff</span></a
+          >
+          <a id="tab-memory" href="#memory"
+            ><svg class="i" aria-hidden="true"><use href="#i-memory" /></svg><span lang="zh-CN">项目记忆</span
+            ><span lang="en">Memory</span></a
+          >
+          <a id="tab-snippets" href="#snippets"
+            ><svg class="i" aria-hidden="true"><use href="#i-snippets" /></svg><span lang="zh-CN">提示词库</span
+            ><span lang="en">Snippets</span></a
+          >
+        </div>
+        <div id="history" class="feature">
+          <div class="story">
+            <h3>
+              <span lang="zh-CN">哪一轮用量突然变高？</span><span lang="en">Spot a spike in token usage.</span>
+            </h3>
+            <p>
+              <span lang="zh-CN"
+                >按项目、模型或时间筛选已记录的轮次。把 Token
+                用量、缓存命中率和工具失败次数放在一起看，找出值得追查的变化。</span
+              ><span lang="en"
+                >Filter recorded turns by project, model or time. Compare token usage, cache hits and tool
+                failures to see where a run changed.</span
+              >
+            </p>
+            <p>
+              <span lang="zh-CN">在原生面板查看子任务的用量排行，留意多个 Agent 同时写入同一文件的风险。</span
+              ><span lang="en"
+                >In the native pane, compare agent usage and look for possible edits to the same file.</span
+              >
+            </p>
+            <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/support.md"
+              ><span lang="zh-CN">查阅文档</span><span lang="en">Read the guide</span
+              ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+            ></a>
+          </div>
+          <figure>
+            <div class="stage">
+              <a
+                class="shot"
+                href="./assets/history-zh.webp"
+                data-image="history"
+                aria-label="放大运行诊断截图"
+                data-label="Enlarge diagnostics screenshot"
+              >
+                <img
+                  loading="lazy"
+                  width="1820"
+                  height="1524"
+                  alt="轻应用显示两轮示例记录，缓存命中率从 86% 降至 42%"
+                  data-alt="Two sample turns in the Mini App with cache hits falling from 86% to 42%"
+                  src="./assets/history-zh.webp" />
+                <span class="enlarge"
+                  ><svg class="i" aria-hidden="true"><use href="#i-zoom" /></svg></span
+              ></a>
+            </div>
+            <figcaption>
+              <span lang="zh-CN">轻应用示例 · 缓存命中率从 86% 降至 42% · 点击放大</span
+              ><span lang="en">Sample data · Cache hits fell from 86% to 42% · Select to enlarge</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div id="alerts" class="feature">
+          <div class="story">
+            <h3>
+              <span lang="zh-CN">早点发现重复和空转</span><span lang="en">Catch a stalled run early.</span>
+            </h3>
+            <p>
+              <span lang="zh-CN"
+                >工具反复失败、长时间没有进展，或缓存命中率骤降时，输入框上方会出现提醒。任务继续运行，何时介入由你决定。</span
+              ><span lang="en"
+                >Get a heads-up above the composer when a command keeps failing, progress stalls or cache hits
+                drop. Your task keeps running until you decide to act.</span
+              >
+            </p>
+            <p>
+              <span lang="zh-CN"
+                >八条规则都能单独调节阈值和冷却时间。拖动示例滑块，看看何时会触发缓存预警。</span
+              ><span lang="en"
+                >Set a threshold and cooldown for each of eight rules. Move the slider to test the default cache
+                alert.</span
+              >
+            </p>
+            <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/feature-management.md"
+              ><span lang="zh-CN">查阅文档</span><span lang="en">Read the guide</span
+              ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+            ></a>
+          </div>
+          <figure>
+            <div class="stage">
+              <div class="demo cache">
+                <strong><span lang="zh-CN">缓存命中率</span><span lang="en">Cache hit rate</span></strong>
+                <div class="rate">
+                  <span lang="zh-CN">上一轮</span><span lang="en">Previous turn</span> <b>86%</b>
+                </div>
+                <div class="meter"><div style="width: 86%"></div></div>
+                <label for="hit" class="rate"
+                  ><span lang="zh-CN">本轮</span><span lang="en">Current turn</span>
+                  <output for="hit" id="pct">42%</output></label
+                >
+                <input type="range" id="hit" value="42" min="0" max="100" />
+                <p id="result" role="status">触发预警，下降 44 个百分点。</p>
+                <small
+                  ><span lang="zh-CN"
+                    >假设同一模型在 5 分钟内连续成功两轮，每轮输入均超过 1,000 Token。默认预警阈值为下降 30
+                    个百分点。</span
+                  ><span lang="en"
+                    >Assume two consecutive successful turns on the same model within five minutes, each over
+                    1,000 input tokens. The default alert fires on a drop of 30 percentage points.</span
+                  ></small
+                >
+              </div>
+            </div>
+            <figcaption>
+              <span lang="zh-CN">交互示例 · 仅在此页面演示</span
+              ><span lang="en">Interactive example · Runs only on this page</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div id="handoff" class="feature">
+          <div class="story">
+            <h3>
+              <span lang="zh-CN">换个工具，接着上次做</span><span lang="en">Pick up where you left off.</span>
+            </h3>
+            <p>
+              <span lang="zh-CN"
+                >从 Claude Code、Codex CLI、Kimi Code、Gemini CLI、OpenCode 或 Cursor
+                文本记录中选择消息。检查脱敏结果，再把交接内容追加到草稿。</span
+              ><span lang="en"
+                >Select messages from Claude Code, Codex CLI, Kimi Code, Gemini CLI, OpenCode or Cursor
+                transcripts. Review the redactions before appending a handoff to your draft.</span
+              >
+            </p>
+            <p>
+              <span lang="zh-CN">来源只读。超过 6,000 个字符时生成本地 Markdown 文件。</span
+              ><span lang="en"
+                >Source files stay untouched. Handoffs over 6,000 characters become local Markdown files.</span
+              >
+            </p>
+            <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/support.md"
+              ><span lang="zh-CN">查阅文档</span><span lang="en">Read the guide</span
+              ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+            ></a>
+          </div>
+          <figure>
+            <div class="stage">
+              <a
+                class="shot"
+                href="./assets/handoff-zh.webp"
+                data-image="handoff"
+                aria-label="放大会话接力截图"
+                data-label="Enlarge handoff screenshot"
+              >
+                <img
+                  loading="lazy"
+                  width="1820"
+                  height="1280"
+                  alt="轻应用会话导入预览，两条消息已勾选，一处凭据已脱敏"
+                  data-alt="Two messages selected for handoff with one credential redacted"
+                  src="./assets/handoff-zh.webp" />
+                <span class="enlarge"
+                  ><svg class="i" aria-hidden="true"><use href="#i-zoom" /></svg></span
+              ></a>
+            </div>
+            <figcaption>
+              <span lang="zh-CN">轻应用示例 · 已选两条消息，脱敏一处凭据 · 点击放大</span
+              ><span lang="en">Sample data · Two messages, one redaction · Select to enlarge</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div id="memory" class="feature">
+          <div class="story">
+            <h3>
+              <span lang="zh-CN">记住当时为什么这样做</span
+              ><span lang="en">Keep the reason behind a decision.</span>
+            </h3>
+            <p>
+              <span lang="zh-CN"
+                >把重要回复存成书签，给需求和决策加上标签。记下放弃的方案和待办问题，下次可以按项目找到它们。</span
+              ><span lang="en"
+                >Bookmark a reply, tag a requirement or note why you dropped an approach. Search by project when
+                you need that context again.</span
+              >
+            </p>
+            <p>
+              <span lang="zh-CN">有来源的记录可以跳回原会话，也可以把选中内容追加到新草稿。</span
+              ><span lang="en">Return to a linked conversation or append the note to a new draft.</span>
+            </p>
+            <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/support.md"
+              ><span lang="zh-CN">查阅文档</span><span lang="en">Read the guide</span
+              ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+            ></a>
+          </div>
+          <figure>
+            <div class="stage">
+              <a
+                class="shot"
+                href="./assets/memory-zh.webp"
+                data-image="memory"
+                aria-label="放大项目记忆截图"
+                data-label="Enlarge memory screenshot"
+              >
+                <img
+                  loading="lazy"
+                  width="1820"
+                  height="1280"
+                  alt="项目记忆中保存的离线地图决策和路线同步需求"
+                  data-alt="An offline map decision and a route sync requirement saved in project memory"
+                  src="./assets/memory-zh.webp" />
+                <span class="enlarge"
+                  ><svg class="i" aria-hidden="true"><use href="#i-zoom" /></svg></span
+              ></a>
+            </div>
+            <figcaption>
+              <span lang="zh-CN">轻应用示例 · 保存地图缓存决策与同步需求 · 点击放大</span
+              ><span lang="en">Sample data · Map cache and sync notes · Select to enlarge</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div id="snippets" class="feature">
+          <div class="story">
+            <h3>
+              <span lang="zh-CN">把常用指令写成模板</span
+              ><span lang="en">Write it once. Reuse it anywhere.</span>
+            </h3>
+            <p>
+              <span lang="zh-CN"
+                >用双花括号标出每次要替换的部分。在任意项目里输入 /xtools
+                snippets，填好变量，整段提示词就能追加到已有草稿。</span
+              ><span lang="en"
+                >Wrap the parts that change in double braces. Open /xtools snippets in any project, fill in the
+                values and append the result to your draft.</span
+              >
+            </p>
+            <p>
+              <span lang="zh-CN">支持分类、收藏、搜索和 JSON 导入导出。试试修改示例中的目录名。</span
+              ><span lang="en"
+                >Organize, star, search and transfer snippets as JSON. Try changing the folder in this
+                example.</span
+              >
+            </p>
+            <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/feature-management.md"
+              ><span lang="zh-CN">查阅文档</span><span lang="en">Read the guide</span
+              ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+            ></a>
+          </div>
+          <figure>
+            <div class="stage">
+              <div class="demo snippet">
+                <strong
+                  ><span lang="zh-CN">代码审查模板</span><span lang="en">Code review template</span></strong
+                >
+                <p>
+                  <span lang="zh-CN">检查 {{目录}} 中的并发写入风险，列出需要补充的测试。</span
+                  ><span lang="en">Review {{folder}} for concurrent writes and list missing tests.</span>
+                </p>
+                <label for="folder"><span lang="zh-CN">目录</span><span lang="en">Folder</span></label>
+                <input
+                  type="text"
+                  id="folder"
+                  maxlength="70"
+                  spellcheck="false"
+                  autocomplete="off"
+                  value="src/core"
+                />
+                <label for="expanded"
+                  ><span lang="zh-CN">草稿预览</span><span lang="en">Draft preview</span></label
+                >
+                <output id="expanded" for="folder">检查 src/core 中的并发写入风险，列出需要补充的测试。</output>
+              </div>
+            </div>
+            <figcaption>
+              <span lang="zh-CN">交互示例 · 仅在此页面演示</span
+              ><span lang="en">Interactive example · Runs only on this page</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="install" id="install" aria-labelledby="start-title">
+        <div class="wrap steps">
+          <div>
+            <h2 id="start-title"><span lang="zh-CN">快速开始</span><span lang="en">Quick start</span></h2>
+            <p>MiniMax Code Desktop 3.1.25+</p>
+            <ol>
+              <li>
+                <span lang="zh-CN">复制插件目录链接。</span
+                ><span lang="en">Copy the plugin directory URL.</span>
+              </li>
+              <li>
+                <span lang="zh-CN"
+                  >打开 Desktop，选择「插件 → 创建 → 轻应用 → 从 Git 仓库导入」，粘贴链接。</span
+                ><span lang="en"
+                  >In Desktop, choose Plugins → Create → Mini App → Import from Git repository. Paste the
+                  URL.</span
+                >
+              </li>
+              <li>
+                <span lang="zh-CN"
+                  >核对作者 Arcueid77 和会话读取权限。启用后，在本地聊天输入 <code>/xtools</code>。</span
+                ><span lang="en"
+                  >Verify the author Arcueid77 and the session read permission. Enable the plugin and type
+                  <code>/xtools</code> in a local chat.</span
+                >
+              </li>
+            </ol>
+          </div>
+          <div class="get">
+            <strong
+              ><svg class="i" aria-hidden="true"><use href="#i-box" /></svg
+              ><span class="git-title"
+                ><span lang="zh-CN">从 Git 安装</span><span lang="en">Install from Git</span></span
+              ><span class="zip-title"
+                ><span lang="zh-CN">手动安装</span><span lang="en">Manual installation</span></span
+              ></strong
+            >
+            <div id="directory">
+              <div class="copy">
+                <code id="url"
+                  >https://github.com/Arcueid77/minimax-code-xtools/tree/main/plugins/arcueid77/minimax-code-xtools</code
+                >
+                <button id="copy" class="js" type="button">
+                  <svg class="i" aria-hidden="true"><use href="#i-copy" /></svg
+                  ><span lang="zh-CN">复制链接</span><span lang="en">Copy URL</span>
+                </button>
+              </div>
+              <div role="status" id="message"></div>
+            </div>
+            <p>
+              <svg class="i" aria-hidden="true"><use href="#i-shield" /></svg
+              ><span lang="zh-CN">本地运行，轻应用仅申请会话读取权限。</span
+              ><span lang="en">Runs locally. The Mini App requests read-only session access.</span>
+            </p>
+            <div class="downloads">
+              <a
+                id="zip"
+                href="https://raw.githubusercontent.com/Arcueid77/minimax-code-xtools/429dc3f32445030c98560556b5be4fa739b3c4f5/packages/minimax-code-xtools-0.2.0.zip"
+                ><svg class="i" aria-hidden="true"><use href="#i-download" /></svg
+                ><span lang="zh-CN">下载 ZIP</span><span lang="en">Download ZIP</span>
+                <span data-version>v0.2.0</span></a
+              >
+              <a
+                id="digest"
+                href="https://github.com/Arcueid77/minimax-code-xtools/blob/429dc3f32445030c98560556b5be4fa739b3c4f5/packages/minimax-code-xtools-0.2.0.zip.sha256"
+                >SHA-256</a
+              >
+            </div>
+            <a
+              class="manual"
+              href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/docs/installation.md"
+              ><span lang="zh-CN">完整安装与卸载说明</span><span lang="en">Installation and removal guide</span
+              ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+            ></a>
+          </div>
+        </div>
+      </section>
+      <section id="faq" class="wrap faq" aria-labelledby="faq-title">
+        <div>
+          <h2 id="faq-title"><span lang="zh-CN">常见问题</span><span lang="en">FAQ</span></h2>
+          <a href="https://github.com/Arcueid77/minimax-code-xtools/issues"
+            ><span lang="zh-CN">反馈问题</span><span lang="en">Report an issue</span
+            ><svg class="i" aria-hidden="true"><use href="#i-exit" /></svg
+          ></a>
+        </div>
+        <div>
+          <details>
+            <summary>
+              <span lang="zh-CN">需要什么版本？支持哪些平台？</span
+              ><span lang="en">Which versions and platforms work?</span
+              ><svg class="i" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p>
+              <span lang="zh-CN"
+                >面向 MiniMax Code Desktop 3.1.25 及以上的本地聊天，已在 Windows 上用 3.1.29.262
+                的运行环境验证。其他桌面系统与远程会话尚未验证。独立 CLI 0.7.9 不会列出这个插件。</span
+              ><span lang="en"
+                >Use local chats in MiniMax Code Desktop 3.1.25 or later. The plugin was tested with the Windows
+                3.1.29.262 runtime. Other desktop platforms and remote sessions remain unverified. The
+                standalone 0.7.9 CLI does not list this plugin.</span
+              >
+            </p>
+          </details>
+          <details>
+            <summary>
+              <span lang="zh-CN">会保存聊天内容或调用付费模型吗？</span
+              ><span lang="en">Are my chats stored? Does this use paid models?</span
+              ><svg class="i" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p>
+              <span lang="zh-CN"
+                >诊断默认保留有限的本地用量摘要。保存需求正文和回复正文需要分别开启。轻应用只在你选择会话并启动观察后订阅，离开观察页就会停止。插件不采集遥测，不在后台调用模型。本地记录没有额外加密，分享导出文件前请检查内容。</span
+              ><span lang="en"
+                >Diagnostics keeps a limited local usage history by default. Saving prompts and replies requires
+                separate opt-ins. The Mini App observes a chat only after you select it and start recording. It
+                stops when you leave that view. There is no telemetry or background model use. Local records
+                have no extra encryption. Review exports before sharing.</span
+              >
+            </p>
+          </details>
+          <details>
+            <summary>
+              <span lang="zh-CN">为什么看不到以前的所有轮次？</span
+              ><span lang="en">Why can’t I see every past turn?</span
+              ><svg class="i" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p>
+              <span lang="zh-CN"
+                >轻应用通过官方接口按需列出最近最多 50
+                个可见用户会话，可读取最近回复，无法补录错过的轮次。原生面板与轻应用独立存储。可以把原生面板导出的单页
+                JSON 手动导入轻应用，也可以导入自己的文本或 Markdown。</span
+              ><span lang="en"
+                >The Mini App can request up to 50 recent visible chats and the latest reply. It cannot replay
+                missed turns. The native pane and Mini App keep separate records. Import a page of JSON from the
+                pane or review your own text and Markdown files.</span
+              >
+            </p>
+          </details>
+          <details>
+            <summary>
+              <span lang="zh-CN">导入会话会改动源文件或自动发送吗？</span
+              ><span lang="en">Will a handoff change my files or send a message?</span
+              ><svg class="i" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p>
+              <span lang="zh-CN"
+                >不会。只读访问所选来源，生成你勾选的消息摘录。请核对脱敏类型和数量，确认无误后再追加到草稿。接力不会在
+                MiniMax 中重建完整对话。</span
+              ><span lang="en"
+                >No. XTools reads the selected source and prepares excerpts. Check the redaction types and
+                counts before appending the result to your draft. A handoff does not recreate a full
+                conversation in MiniMax.</span
+              >
+            </p>
+          </details>
+          <details>
+            <summary>
+              <span lang="zh-CN">如何更新或卸载？</span><span lang="en">How do I update or uninstall?</span
+              ><svg class="i" aria-hidden="true"><use href="#i-plus" /></svg>
+            </summary>
+            <p>
+              <span lang="zh-CN"
+                >通过 Desktop 导入的插件在插件页管理。更新前请再次核对版本与权限。如果手动安装过 ZIP，请先退出
+                Desktop，把旧插件目录移出 plugins
+                并备份。需要删除历史时，请先在原生面板与轻应用中分别清除。</span
+              ><span lang="en"
+                >Manage Git imports in Desktop’s Plugins page. Check the version and permissions again when
+                updating. For a manual ZIP install, quit Desktop and move the old plugin folder outside plugins
+                as a backup. To erase history, clear it separately in the pane and Mini App first.</span
+              >
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap bottom">
+        <div>
+          <a class="brand" href="#top"><img width="37" height="37" src="./assets/icon.png" alt="" />XTools</a
+          ><small
+            ><span lang="zh-CN">Arcueid77 开发的独立开源项目</span
+            ><span lang="en">An independent project by Arcueid77</span></small
+          >
+        </div>
+        <div class="links">
+          <a href="https://github.com/Arcueid77/minimax-code-xtools">GitHub</a>
+          <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/README.md" data-guide
+            ><span lang="zh-CN">使用文档</span><span lang="en">Docs</span></a
+          >
+          <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/CHANGELOG.md"
+            ><span lang="zh-CN">更新日志</span><span lang="en">Changelog</span></a
+          >
+          <a href="https://github.com/Arcueid77/minimax-code-xtools/blob/main/LICENSE"
+            ><span lang="zh-CN">MIT 许可</span><span lang="en">MIT License</span></a
+          >
+        </div>
+        <a class="back" href="#top" aria-label="返回顶部" data-label="Back to top"
+          ><svg class="i" aria-hidden="true"><use href="#i-up" /></svg
+        ></a>
+      </div>
+    </footer>
+    <dialog aria-labelledby="caption">
+      <div class="bar">
+        <strong id="caption"></strong>
+        <button type="button" id="shrink" aria-label="缩小" data-label="Zoom out">
+          <svg class="i" aria-hidden="true"><use href="#i-minus" /></svg>
+        </button>
+        <button type="button" id="grow" aria-label="放大" data-label="Zoom in">
+          <svg class="i" aria-hidden="true"><use href="#i-plus" /></svg>
+        </button>
+        <button type="button" id="close" aria-label="关闭预览" data-label="Close preview">
+          <svg class="i" aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div
+        class="pan"
+        tabindex="0"
+        role="region"
+        aria-label="截图，可滚动查看"
+        data-label="Scrollable screenshot"
+      >
+        <img alt="" />
+      </div>
+    </dialog>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # MiniMax Code XTools
 
-[English](README.en.md) · [安装与卸载](docs/installation.md) · [隐私与兼容性](docs/support.md) · [验收记录](docs/acceptance.md)
+[项目官网](https://arcueid77.github.io/minimax-code-xtools/?lang=zh) · [English](README.en.md) · [安装与卸载](docs/installation.md) · [隐私与兼容性](docs/support.md) · [验收记录](docs/acceptance.md)
 
 一套给 MiniMax Code Desktop 本地聊天使用的独立开源工具。输入框上方的 XTools 会提醒你注意异常消耗、重复失败和可能的文件冲突。右侧面板可以追查慢工具、查看子任务和插入提示词。轻应用负责回看已保存的轮次、整理项目记忆和接力其他 CLI 会话。
 

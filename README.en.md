@@ -1,6 +1,6 @@
 # MiniMax Code XTools
 
-[简体中文](README.md) · [Installation](docs/installation.md) · [Privacy and support](docs/support.md) · [Verification](docs/acceptance.md)
+[Website](https://arcueid77.github.io/minimax-code-xtools/?lang=en) · [简体中文](README.md) · [Installation](docs/installation.md) · [Privacy and support](docs/support.md) · [Verification](docs/acceptance.md)
 
 Independent open-source tools for local chats in MiniMax Code Desktop. Follow expensive turns, diagnose repeated failures and inspect concurrent agents without leaving the composer. Use the Mini App to keep project decisions or bring selected messages from another coding CLI into a draft.
 
