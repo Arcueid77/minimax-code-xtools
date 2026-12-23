@@ -22,6 +22,8 @@ export type Rule = keyof typeof limits;
 export type Policy = { enabled: boolean; threshold: number; cooldown: number };
 export type Settings = {
   safe: boolean;
+  recordUsage: boolean;
+  recordPrompts: boolean;
   lang: Lang;
   disabled: Feature[];
   rules: Record<Rule, Policy>;
@@ -31,6 +33,8 @@ export function settings(input?: unknown): Settings {
   const s = input as Partial<Settings> | undefined;
   return {
     safe: s?.safe === true,
+    recordUsage: s?.recordUsage !== false,
+    recordPrompts: s?.recordPrompts === true,
     lang: s?.lang === "en" || s?.lang === "zh" ? s.lang : "auto",
     disabled: modules.filter(
       (m) => Array.isArray(s?.disabled) && s.disabled.includes(m),

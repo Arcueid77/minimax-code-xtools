@@ -6,6 +6,8 @@ export type View = {
   page?: string;
   q?: string;
   archive?: boolean;
+  prompts?: boolean;
+  transfer?: boolean;
   model?: string;
   days?: string;
   offset?: number;
@@ -39,6 +41,7 @@ export type Actions = {
     library?: Snippet[];
     append?: string;
     warn?: boolean;
+    purge?: "history" | "prompts";
   }) => Promise<void>;
 };
 export type Props = {

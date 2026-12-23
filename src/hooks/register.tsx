@@ -4,6 +4,7 @@ import { track, compact, ignore, clearAlerts, initial } from "../core/monitor";
 import { enabled, language, settings, type Settings } from "../core/features";
 import { addition, parseLibrary, type Snippet } from "../core/snippets";
 import { archive, type Archived } from "../core/archive";
+import { partition, keys, withPrompt, type PromptRow } from "../core/journal";
 import { board } from "./board";
 import {
   live,
@@ -72,7 +73,8 @@ export const register: Register = (on) => {
     try {
       ctx.store.onDidChange(async (change) => {
         if (
-          change.key === "history" &&
+          (change.key.startsWith("history") ||
+            change.key.startsWith("prompts.")) &&
           !read<View>(ctx.state.get("view"), {}).archive
         )
           return;
@@ -95,11 +97,38 @@ export const register: Register = (on) => {
     const config = ctx.state.get("prefs"),
       now = ctx.clock.now(),
       model = ctx.session.model;
-    if (!monitoring(prefs(config))) return;
+    const preferences = prefs(config);
+    if (!monitoring(preferences)) return;
     const active = ctx.state.get("armed");
     await ctx.state.update("live", (raw) =>
       event(raw, config, now, { type: "start", ...e, model }),
     );
+    if (
+      enabled(preferences, "diagnostics") &&
+      preferences.recordPrompts &&
+      !e.agentId &&
+      e.prompt?.text
+    ) {
+      try {
+        const key = partition(ctx.session.id, true);
+        const rows = read<PromptRow[]>(await ctx.store.get(key), []);
+        const next = withPrompt(
+          rows,
+          ctx.session.id,
+          ctx.session.root ?? ctx.session.cwd,
+          e.turnId,
+          e.startedAt,
+          e.prompt.text,
+        );
+        if (
+          prefs(ctx.state.get("prefs")).recordPrompts &&
+          enabled(prefs(ctx.state.get("prefs")), "diagnostics")
+        )
+          await ctx.store.set(key, JSON.stringify(next));
+      } catch {
+        /* Storage failures leave the turn and alert timer running. */
+      }
+    }
     if (!active) {
       const timer = ctx.clock.every(10000, async () => {
         const config = ctx.state.get("prefs"),
@@ -127,15 +156,16 @@ export const register: Register = (on) => {
       await ctx.state.update("live", (raw) =>
         event(raw, config, now, { type: "end", ...e }),
       );
-    if (enabled(prefs(config), "diagnostics")) {
+    if (enabled(prefs(config), "diagnostics") && prefs(config).recordUsage) {
       const current = live(ctx.state.get("live")).turns.find(
         (t) => t.id === e.turnId && t.agent === e.agentId,
       );
       if (current)
         try {
-          const rows = read<Archived[]>(await ctx.store.get("history"), []);
+          const key = partition(ctx.session.id);
+          const rows = read<Archived[]>(await ctx.store.get(key), []);
           await ctx.store.set(
-            "history",
+            key,
             JSON.stringify(
               archive(
                 rows,
@@ -239,7 +269,8 @@ export const register: Register = (on) => {
         t = translate(s),
         v = read<View>(ctx.state.get("view"), {});
       const now = ctx.clock.now();
-      let archived: Archived[] = [];
+      let archived: Archived[] = [],
+        prompts: PromptRow[] = [];
       let items: Snippet[] = [],
         agents: readonly AgentInfo[] = [],
         unavailable = false;
@@ -253,7 +284,17 @@ export const register: Register = (on) => {
         }
       if (v.page === "diagnostics" && v.archive && enabled(s, "diagnostics"))
         try {
-          archived = read<Archived[]>(await ctx.store.get("history"), []);
+          const buckets = await Promise.all(
+            keys(!!v.prompts).map(async (key) => await ctx.store.get(key)),
+          );
+          if (v.prompts)
+            prompts = buckets
+              .flatMap((b) => read<PromptRow[]>(b, []))
+              .sort((a, b) => b.start - a.start);
+          else
+            archived = buckets
+              .flatMap((b) => read<Archived[]>(b, []))
+              .sort((a, b) => b.start - a.start);
         } catch {
           unavailable = true;
         }
@@ -265,6 +306,11 @@ export const register: Register = (on) => {
         onPress: async (action) => {
           try {
             if (action.warn) throw Error();
+            if (action.purge && v.confirm === action.purge) {
+              for (const key of keys(action.purge === "prompts"))
+                await ctx.store.delete(key);
+              await ctx.state.set("view", JSON.stringify({ page: "settings" }));
+            }
             if (action.prefs) {
               const value = settings(action.prefs),
                 serialized = JSON.stringify(value);
@@ -296,7 +342,12 @@ export const register: Register = (on) => {
               await ctx.store.set("library", JSON.stringify(action.library));
             }
             if (action.append) {
-              if (!enabled(prefs(ctx.state.get("prefs")), "snippets"))
+              if (
+                !enabled(
+                  prefs(ctx.state.get("prefs")),
+                  v.page === "diagnostics" ? "diagnostics" : "snippets",
+                )
+              )
                 throw Error();
               const result = await ctx.prompt.fill(addition(action.append));
               if (!result.written)
@@ -332,6 +383,7 @@ export const register: Register = (on) => {
             agents,
             archived,
             ctx.session.model,
+            prompts,
           )}
           {await next()}
         </Box>
