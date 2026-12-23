@@ -1,0 +1,82 @@
+:host {
+  position: fixed;
+  top: 42px;
+  bottom: 0;
+  right: 0;
+  z-index: 10000;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-inline-start: 1px solid var(--line);
+  text-align: start;
+  font-family: inherit;
+  user-select: text;
+  -webkit-app-region: no-drag;
+  container-type: inline-size;
+}
+:host([hidden]) {
+  display: none !important;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 10px 18px;
+}
+nav {
+  flex: 1;
+}
+nav button[aria-current="page"] {
+  font-weight: 600;
+  color: var(--accent);
+}
+main {
+  padding: 24px 26px 60px;
+  max-width: 1020px;
+}
+article .bar {
+  margin: 2px 0;
+}
+article strong {
+  font-weight: 500;
+}
+:host(.dense) article {
+  padding: 6px 0;
+}
+:host(.dense) button {
+  min-height: 26px;
+  padding: 4px 7px;
+}
+:host(.dense) main {
+  padding-top: 12px;
+}
+#status:not(:empty) {
+  position: sticky;
+  bottom: 10px;
+  max-width: calc(100% - 24px);
+  width: 620px;
+}
+@container (max-width:670px) {
+  nav {
+    order: 3;
+    flex: 1 0 100%;
+    gap: 2px;
+  }
+  header {
+    padding: 8px 12px;
+    position: static;
+  }
+  main {
+    padding: 16px 14px 56px;
+  }
+  nav button {
+    padding: 5px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: background 0.12s ease;
+  }
+}
